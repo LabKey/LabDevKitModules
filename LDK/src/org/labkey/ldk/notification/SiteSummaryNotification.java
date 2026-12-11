@@ -229,21 +229,19 @@ public class SiteSummaryNotification implements Notification
         String tableName = ap.getDomain().getStorageTableName();
 
         DbSchema auditSchema = DbSchema.get("audit");
-        String sql = "SELECT\n" +
-            "cast(a.created as date) as date,\n" +
-            "count(*) AS Logins,\n" +
-            "count(distinct a.createdby) AS DistinctUsers\n" +
-            "FROM audit." + tableName + " a\n" +
-            "WHERE a.EventType = 'UserAuditEvent'\n" +
-            "AND a.Comment LIKE '%logged in%'\n" +
-            "AND a.created >= ?\n" +
-            "GROUP BY cast(a.created as date)\n" +
-            "ORDER BY cast(a.created as date)";
-
         Calendar cal = Calendar.getInstance();
         cal.setTime(new Date());
         cal.add(Calendar.DATE, -7);
-        SqlSelector ss = new SqlSelector(auditSchema, sql, cal.getTime());
+
+        SQLFragment sql = new SQLFragment()
+            .SELECT().unsafeAppend("cast(a.created as date) as date, count(*) AS Logins, count(distinct a.createdby) AS DistinctUsers")
+            .FROM().appendDottedIdentifiers("audit", tableName).unsafeAppend(" a")
+            .WHERE().unsafeAppend("a.EventType = 'UserAuditEvent'")
+            .AND().unsafeAppend("a.Comment LIKE '%logged in%'")
+            .AND().unsafeAppend("a.created >= ?", cal.getTime())
+            .GROUP_BY().unsafeAppend("cast(a.created as date)")
+            .ORDER_BY().unsafeAppend("cast(a.created as date)");
+        SqlSelector ss = new SqlSelector(auditSchema, sql);
         if (ss.getRowCount() > 0)
         {
             final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
