@@ -1,0 +1,39 @@
+/*
+ * Copyright (c) 2026 LabKey Corporation
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.labkey.api.ldk.notification;
+
+import org.jetbrains.annotations.NotNull;
+import org.labkey.api.util.HtmlString;
+import org.labkey.api.util.LinkBuilder;
+import org.labkey.api.util.URLHelper;
+
+/** Links for email bodies, which have no base URL to resolve a relative href against. */
+public final class EmailLinks
+{
+    private EmailLinks()
+    {
+    }
+
+    public static @NotNull String absolute(@NotNull URLHelper url)
+    {
+        return url.getURIString();
+    }
+
+    public static @NotNull HtmlString link(@NotNull String text, @NotNull URLHelper url)
+    {
+        return LinkBuilder.simpleLink(text, absolute(url)).getHtmlString();
+    }
+}
