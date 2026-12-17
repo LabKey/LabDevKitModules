@@ -53,27 +53,23 @@ abstract public class AbstractNotification implements Notification
         return c.getActiveModules().contains(_owner);
     }
 
-    protected String getExecuteQueryUrl(Container c, String schemaName, String queryName, @Nullable String viewName)
+    protected ActionURL getExecuteQueryUrl(Container c, String schemaName, String queryName, @Nullable String viewName)
     {
         return getExecuteQueryUrl(c, schemaName, queryName, viewName, null);
     }
 
-    /**
-     * Returned URL always contains a couple parameters and therefore always has a "?". It should return an ActionURL,
-     * but there is a lot of legacy URL string manipulation migrated into java, and it's not worth changing all of it
-     * at this point.
-     */
-    protected String getExecuteQueryUrl(Container c, String schemaName, String queryName, @Nullable String viewName, @Nullable SimpleFilter filter)
+    /** Relative URL: emailed links must go through {@link EmailLinks} to become absolute. */
+    protected ActionURL getExecuteQueryUrl(Container c, String schemaName, String queryName, @Nullable String viewName, @Nullable SimpleFilter filter)
     {
         ActionURL url = _queryUrls.urlExecuteQuery(c, schemaName, queryName);
 
         if (viewName != null)
             url.addParameter("query.viewName", viewName);
 
-       if (filter != null)
+        if (filter != null)
             filter.applyToURL(url, "query");
 
-        return url.getURIString(); // Return an absolute URL since links are sent via email
+        return url;
     }
 
     public DateFormat getDateFormat(Container c)
@@ -105,7 +101,7 @@ abstract public class AbstractNotification implements Notification
         if (count > 0)
         {
             msg.append("<b>WARNING: There are ").append(count).append(" ").append(message).append("</b><br>\n");
-            msg.append("<p><a href='").append(getExecuteQueryUrl(c, schemaName, queryName, null, filter)).append("'>Click here to view them</a><br>\n\n");
+            msg.append("<p>").append(EmailLinks.link("Click here to view them", getExecuteQueryUrl(c, schemaName, queryName, null, filter))).append("<br>\n\n");
             msg.append("<hr>\n\n");
         }
     }

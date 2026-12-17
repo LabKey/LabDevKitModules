@@ -21,6 +21,7 @@ import org.jetbrains.annotations.Nullable;
 import org.labkey.api.data.Container;
 import org.labkey.api.ldk.ExtendedSimpleModule;
 import org.labkey.api.ldk.LDKService;
+import org.labkey.api.ldk.notification.EmailLinks;
 import org.labkey.api.ldk.notification.NotificationService;
 import org.labkey.api.module.ModuleContext;
 import org.labkey.api.query.DetailsURL;
@@ -124,6 +125,6 @@ public class LDKModule extends ExtendedSimpleModule
     @Override
     public @NotNull Set<Class<?>> getIntegrationTests()
     {
-        return PageFlowUtil.set(LookupSetTable.TestCase.class);
+        return PageFlowUtil.set(EmailLinks.TestCase.class, LookupSetTable.TestCase.class);
     }
 }
