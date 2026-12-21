@@ -60,6 +60,7 @@ import org.labkey.api.security.permissions.UpdatePermission;
 import org.labkey.api.settings.AppProps;
 import org.labkey.api.settings.LookAndFeelProperties;
 import org.labkey.api.util.ConfigurationException;
+import org.labkey.api.util.DOM;
 import org.labkey.api.util.HtmlString;
 import org.labkey.api.util.PageFlowUtil;
 import org.labkey.api.util.Path;
@@ -364,23 +365,27 @@ public class LDKController extends SpringActionController
 
             _title = n.getName();
 
-            StringBuilder sb = new StringBuilder();
             Date lastRun = NotificationServiceImpl.get().getLastRunDate(n);
             SimpleDateFormat df = new SimpleDateFormat(LookAndFeelProperties.getInstance(getContainer()).getDefaultDateTimeFormat());
-            sb.append("The notification email was last sent on: " + (lastRun == null ? "never" : df.format(lastRun)) + "<p><hr><p>");
 
+            Object body;
             User u = NotificationServiceImpl.get().getUser(getContainer());
             if (u == null)
             {
-                sb.append("The notification service user is not configured in this container, so the notification cannot run");
+                body = "The notification service user is not configured in this container, so the notification cannot run";
             }
             else
             {
                 String msg = NotificationServiceImpl.get().getMessage(n, getContainer());
-                sb.append(msg == null ? "The notification did not produce a message" : msg);
+                // getMessage() returns the email's text/html part as-is and encodes every other part
+                body = msg == null ? "The notification did not produce a message" : HtmlString.unsafe(msg);
             }
 
-            return new HtmlView(HtmlString.unsafe(sb.toString()));
+            return new HtmlView(DOM.createHtmlFragment(
+                DOM.P("The notification email was last sent on: " + (lastRun == null ? "never" : df.format(lastRun))),
+                DOM.HR(),
+                DOM.DIV(body)
+            ));
         }
 
         @Override
@@ -907,7 +912,7 @@ public class LDKController extends SpringActionController
                     }
                     catch (URISyntaxException e)
                     {
-                        return HtmlView.of("Invalid redirect URL set: " + urlString);
+                        return HtmlView.of("Invalid redirect URL set");
                     }
                 }
             }
