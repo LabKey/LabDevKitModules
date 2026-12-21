@@ -359,7 +359,7 @@ public class LDKController extends SpringActionController
 
             if (!n.isAvailable(getContainer()))
             {
-                return new HtmlView(HtmlString.of("The notification " + form.getKey() + " is not available in this container"));
+                return HtmlView.of("The notification " + form.getKey() + " is not available in this container");
             }
 
             _title = n.getName();
@@ -892,7 +892,7 @@ public class LDKController extends SpringActionController
                 String urlString = PropertyManager.getProperties(getContainer(), REDIRECT_URL_DOMAIN).get(REDIRECT_URL_PROP);
                 if (urlString == null)
                 {
-                    return new HtmlView(HtmlString.of("This folder is only visible to admins"));
+                    return HtmlView.of("This folder is only visible to admins");
                 }
                 else
                 {
@@ -907,7 +907,7 @@ public class LDKController extends SpringActionController
                     }
                     catch (URISyntaxException e)
                     {
-                        return new HtmlView(HtmlString.of("Invalid redirect URL set: " + urlString));
+                        return HtmlView.of("Invalid redirect URL set: " + urlString);
                     }
                 }
             }
