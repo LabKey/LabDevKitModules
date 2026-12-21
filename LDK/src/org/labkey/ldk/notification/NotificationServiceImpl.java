@@ -477,7 +477,7 @@ public class NotificationServiceImpl extends NotificationService
                 }
                 else
                 {
-                    sb.append("Attached file. MIME ContentType: " + entry.getKey() + " (not rendered here)");
+                    sb.append(PageFlowUtil.filter("Attached file. MIME ContentType: " + entry.getKey() + " (not rendered here)"));
                 }
                 sb.append("<br/><br/><br/>");
             }
