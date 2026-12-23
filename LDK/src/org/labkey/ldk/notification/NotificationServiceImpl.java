@@ -473,7 +473,7 @@ public class NotificationServiceImpl extends NotificationService
                 }
                 else if (entry.getKey().startsWith("text/"))
                 {
-                    sb.append(PageFlowUtil.filter(entry.getValue()));
+                    sb.append(PageFlowUtil.filter(entry.getValue(), true));
                 }
                 else
                 {

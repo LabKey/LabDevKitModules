@@ -38,6 +38,7 @@ import org.labkey.api.module.Module;
 import org.labkey.api.query.FieldKey;
 import org.labkey.api.security.User;
 import org.labkey.api.util.JsonUtil;
+import org.labkey.api.util.PageFlowUtil;
 
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
@@ -232,7 +233,7 @@ public class LabSummaryNotification implements Notification
             String formattedPreviousCount = previousCount == null ? "" : NumberFormat.getInstance().format(previousCount);
             String pctChange = getPctChange(previousCount, total, 0.05);
 
-            msg.append("<tr><td>").append(folderPath).append("</td><td>").append(formattedTotal).append("</td><td>").append(formattedPreviousCount).append("</td>").append(pctChange).append("</tr>");
+            msg.append("<tr><td>").append(PageFlowUtil.filter(folderPath)).append("</td><td>").append(formattedTotal).append("</td><td>").append(formattedPreviousCount).append("</td>").append(pctChange).append("</tr>");
         }
 
         msg.append("</table><p></p><hr>");
@@ -278,7 +279,7 @@ public class LabSummaryNotification implements Notification
             String formattedPreviousCount = previousCount == null ? "" : NumberFormat.getInstance().format(previousCount);
             String pctChange = getPctChange(previousCount, total, 0.05);
 
-            msg.append("<tr><td>").append(item.getLabel()).append("</td><td>").append(formattedTotal).append("</td><td>").append(formattedPreviousCount).append("</td>").append(pctChange).append("</tr>");
+            msg.append("<tr><td>").append(PageFlowUtil.filter(item.getLabel())).append("</td><td>").append(formattedTotal).append("</td><td>").append(formattedPreviousCount).append("</td>").append(pctChange).append("</tr>");
         }
 
         msg.append("</table><p></p><hr>");
@@ -345,7 +346,7 @@ public class LabSummaryNotification implements Notification
                     String formattedPreviousCount = previousCount == null ? "" : NumberFormat.getInstance().format(previousCount);
                     String pctChange2 = getPctChange(previousCount, totalFiles, 0.05);
 
-                    msg.append("<tr><td>").append(json.getString("path")).append("</td><td>").append(fr.getString("rootPath")).append("</td><td>").append(fr.getString("rootSize")).append("</td><td>").append(formattedPreviousSize).append("</td>").append(pctChange).append("<td>").append(NumberFormat.getInstance().format(totalFiles)).append("</td><td>").append(formattedPreviousCount).append("</td>").append(pctChange2).append("</tr>");
+                    msg.append("<tr><td>").append(PageFlowUtil.filter(json.getString("path"))).append("</td><td>").append(PageFlowUtil.filter(fr.getString("rootPath"))).append("</td><td>").append(PageFlowUtil.filter(fr.getString("rootSize"))).append("</td><td>").append(formattedPreviousSize).append("</td>").append(pctChange).append("<td>").append(NumberFormat.getInstance().format(totalFiles)).append("</td><td>").append(formattedPreviousCount).append("</td>").append(pctChange2).append("</tr>");
                 }
             }
         }

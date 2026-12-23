@@ -16,7 +16,6 @@
 package org.labkey.ldk.notification;
 
 import org.apache.commons.io.FileUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.apache.commons.lang3.time.DurationFormatUtils;
 import org.apache.logging.log4j.LogManager;
@@ -60,6 +59,7 @@ import org.labkey.api.settings.LookAndFeelProperties;
 import org.labkey.api.study.Study;
 import org.labkey.api.study.StudyService;
 import org.labkey.api.util.JsonUtil;
+import org.labkey.api.util.PageFlowUtil;
 import org.labkey.ldk.LDKServiceImpl;
 
 import java.sql.ResultSet;
@@ -75,6 +75,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 public class SiteSummaryNotification implements Notification
 {
@@ -296,8 +297,8 @@ public class SiteSummaryNotification implements Notification
                     previousValue = oldValueMap.getLong(s.getEntityId());
                 }
 
-                String pctChange = getPctChange(previousValue, count, 0.05, "The number of rows in the study " +  s.getLabel() + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
-                msg.append("<tr><td>" + s.getLabel() + "</td><td>" + s.getContainer().getPath() + "</td><td>" + NumberFormat.getInstance().format(count) + "</td><td>" + (previousValue == null ? "" : NumberFormat.getInstance().format(previousValue)) + "</td>" + pctChange + "</tr>");
+                String pctChange = getPctChange(previousValue, count, 0.05, "The number of rows in the study " + PageFlowUtil.filter(s.getLabel()) + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
+                msg.append("<tr><td>" + PageFlowUtil.filter(s.getLabel()) + "</td><td>" + PageFlowUtil.filter(s.getContainer().getPath()) + "</td><td>" + NumberFormat.getInstance().format(count) + "</td><td>" + (previousValue == null ? "" : NumberFormat.getInstance().format(previousValue)) + "</td>" + pctChange + "</tr>");
             }
 
             msg.append("</table>");
@@ -344,7 +345,7 @@ public class SiteSummaryNotification implements Notification
         if (!errors.isEmpty())
         {
             msg.append("There were errors with container scoped tables.  This means there are inappropriate duplicate values in the underlying data<p>");
-            msg.append(StringUtils.join(errors, "<br>"));
+            msg.append(errors.stream().map(PageFlowUtil::filter).collect(Collectors.joining("<br>")));
             msg.append("<br><hr>");
 
             alerts.append("There are errors with container scoped tables.  See below for more information<br>");
@@ -394,7 +395,7 @@ public class SiteSummaryNotification implements Notification
                     }
 
                     String formattedPreviousSize = previousSize == null ? "" : FileUtils.byteCountToDisplaySize(previousSize);
-                    String pctChange = getPctChange(previousSize, size, 0.05, "The size of files under the root for the container: " +  key + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
+                    String pctChange = getPctChange(previousSize, size, 0.05, "The size of files under the root for the container: " + PageFlowUtil.filter(key) + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
 
                     //then do the same for file count
                     String fileCountKey = json.getString("path");
@@ -407,9 +408,9 @@ public class SiteSummaryNotification implements Notification
                         previousCount = oldValueMapCounts.get(key) == null || "null".equals(oldValueMapCounts.get(key)) ? null : oldValueMapCounts.getLong(fileCountKey);
                     }
                     String formattedPreviousCount = previousCount == null ? "" : NumberFormat.getInstance().format(previousCount);
-                    String pctChange2 = getPctChange(previousCount, totalFiles, 0.05, "The total number of files under the root for the container: " +  key + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
+                    String pctChange2 = getPctChange(previousCount, totalFiles, 0.05, "The total number of files under the root for the container: " + PageFlowUtil.filter(key) + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
 
-                    msg.append("<tr><td>").append(json.getString("path")).append("</td><td>").append(fr.getString("rootPath")).append("</td><td>").append(fr.getString("rootSize")).append("</td><td>").append(formattedPreviousSize).append("</td>").append(pctChange).append("<td>").append(totalFiles == null ? "" : NumberFormat.getInstance().format(totalFiles)).append("</td><td>").append(formattedPreviousCount).append("</td>").append(pctChange2).append("</td></tr>");
+                    msg.append("<tr><td>").append(PageFlowUtil.filter(json.getString("path"))).append("</td><td>").append(PageFlowUtil.filter(fr.getString("rootPath"))).append("</td><td>").append(PageFlowUtil.filter(fr.getString("rootSize"))).append("</td><td>").append(formattedPreviousSize).append("</td>").append(pctChange).append("<td>").append(totalFiles == null ? "" : NumberFormat.getInstance().format(totalFiles)).append("</td><td>").append(formattedPreviousCount).append("</td>").append(pctChange2).append("</td></tr>");
                 }
             }
         }
@@ -468,8 +469,8 @@ public class SiteSummaryNotification implements Notification
                     previousValue = oldValueMap.getLong(key);
                 }
 
-                String pctChange = getPctChange(previousValue, total, 0.05, "The number of rows in the table " + key + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
-                msg.append("<tr><td>" + (schema == null ? "" : schema) + "</td><td>" + (table == null ? "" : table) + "</td><td>" + (total == null ? "" : NumberFormat.getInstance().format(total)) + "</td><td>" + (previousValue == null ? "" : NumberFormat.getInstance().format(previousValue)) + "</td>" + pctChange + "</tr>");
+                String pctChange = getPctChange(previousValue, total, 0.05, "The number of rows in the table " + PageFlowUtil.filter(key) + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
+                msg.append("<tr><td>" + PageFlowUtil.filter(schema) + "</td><td>" + PageFlowUtil.filter(table) + "</td><td>" + (total == null ? "" : NumberFormat.getInstance().format(total)) + "</td><td>" + (previousValue == null ? "" : NumberFormat.getInstance().format(previousValue)) + "</td>" + pctChange + "</tr>");
             }
         });
 
@@ -533,10 +534,10 @@ public class SiteSummaryNotification implements Notification
                 previousValue = oldValueMap.getLong(key);
             }
 
-            String pctChange = getPctChange(previousValue, entry.getValue(), 0.05, "The size of the list " +  ld.getName() + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
+            String pctChange = getPctChange(previousValue, entry.getValue(), 0.05, "The size of the list " + PageFlowUtil.filter(ld.getName()) + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
 
             if (ld != null)
-                msg.append("<tr><td>" + ld.getName() + "</td><td>" + ld.getContainer().getPath() + "</td><td>" + NumberFormat.getInstance().format(entry.getValue()) + "</td><td>" + (previousValue == null ? "" : NumberFormat.getInstance().format(previousValue)) + "</td>" + pctChange + "</tr>");
+                msg.append("<tr><td>" + PageFlowUtil.filter(ld.getName()) + "</td><td>" + PageFlowUtil.filter(ld.getContainer().getPath()) + "</td><td>" + NumberFormat.getInstance().format(entry.getValue()) + "</td><td>" + (previousValue == null ? "" : NumberFormat.getInstance().format(previousValue)) + "</td>" + pctChange + "</tr>");
 
             if (!newValueMap.isEmpty())
                 toSave.put(listSizes, new JSONObject(newValueMap).toString());
@@ -616,8 +617,8 @@ public class SiteSummaryNotification implements Notification
                     previousValue = oldValueMap.getLong(key);
                 }
 
-                String pctChange = getPctChange(previousValue, totals[1], 0.05, "The number of assay results for " +  p.getName() + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
-                msg.append("<tr><td>" + ap + "</td><td>" + p.getName() + "</td><td>" + p.getContainer().getPath() + "</td><td>" + NumberFormat.getInstance().format(totals[0]) + "</td><td>" + NumberFormat.getInstance().format(totals[1]) + "</td><td>" + (previousValue == null ? "" : NumberFormat.getInstance().format(previousValue)) + "</td>" + pctChange + "</tr>");
+                String pctChange = getPctChange(previousValue, totals[1], 0.05, "The number of assay results for " + PageFlowUtil.filter(p.getName()) + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
+                msg.append("<tr><td>" + PageFlowUtil.filter(ap) + "</td><td>" + PageFlowUtil.filter(p.getName()) + "</td><td>" + PageFlowUtil.filter(p.getContainer().getPath()) + "</td><td>" + NumberFormat.getInstance().format(totals[0]) + "</td><td>" + NumberFormat.getInstance().format(totals[1]) + "</td><td>" + (previousValue == null ? "" : NumberFormat.getInstance().format(previousValue)) + "</td>" + pctChange + "</tr>");
             }
         }
         msg.append("</table><br>");
