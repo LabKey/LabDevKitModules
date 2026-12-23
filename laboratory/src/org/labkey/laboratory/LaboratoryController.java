@@ -80,7 +80,6 @@ import org.labkey.api.security.permissions.UpdatePermission;
 import org.labkey.api.util.ErrorRenderer;
 import org.labkey.api.util.ExceptionUtil;
 import org.labkey.api.util.FileUtil;
-import org.labkey.api.util.HtmlString;
 import org.labkey.api.util.JsonUtil;
 import org.labkey.api.util.Pair;
 import org.labkey.api.util.URLHelper;
@@ -108,6 +107,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static org.labkey.api.util.DOM.Attribute.style;
 import static org.labkey.api.util.DOM.BR;
 import static org.labkey.api.util.DOM.INPUT;
 import static org.labkey.api.util.DOM.P;
@@ -116,7 +116,6 @@ import static org.labkey.api.util.DOM.TD;
 import static org.labkey.api.util.DOM.TR;
 import static org.labkey.api.util.DOM.at;
 import static org.labkey.api.util.DOM.createHtmlFragment;
-import static org.labkey.api.util.DOM.Attribute.style;
 
 
 public class LaboratoryController extends SpringActionController
@@ -138,13 +137,13 @@ public class LaboratoryController extends SpringActionController
             Integer assayId = form.getAssayId();
             if (assayId == null)
             {
-                return new HtmlView(HtmlString.of("Error: must provide a rowId for the assay"));
+                return HtmlView.of("Error: must provide a rowId for the assay");
             }
 
             AssayDataProvider ad = LaboratoryService.get().getDataProviderForAssay(assayId);
             if (ad == null || !ad.supportsRunTemplates())
             {
-                return new HtmlView(HtmlString.of("Error: this assay does not support requests"));
+                return HtmlView.of("Error: this assay does not support requests");
             }
 
             Module labModule = ModuleLoader.getInstance().getModule(LaboratoryModule.NAME);
@@ -470,7 +469,7 @@ public class LaboratoryController extends SpringActionController
         @Override
         public ModelAndView getConfirmView(Object form, BindException errors) throws Exception
         {
-            return new HtmlView(HtmlString.of("This action will iterate all workbooks in the current folder and create laboratory experiments for them as needed"));
+            return HtmlView.of("This action will iterate all workbooks in the current folder and create laboratory experiments for them as needed");
         }
 
         @Override
@@ -577,14 +576,13 @@ public class LaboratoryController extends SpringActionController
         }
 
         @Override
-        public ModelAndView getConfirmView(Object form, BindException errors) throws Exception
+        public ModelAndView getConfirmView(Object form, BindException errors)
         {
-            HtmlString message = HtmlString.of("This action will reset webparts and tabs for the current folder and all children to the default Laboratory FolderType, if these folders are either Laboratory Folders or Expt Workbooks");
-            return new HtmlView(message);
+            return HtmlView.of("This action will reset webparts and tabs for the current folder and all children to the default Laboratory FolderType, if these folders are either Laboratory Folders or Expt Workbooks");
         }
 
         @Override
-        public boolean handlePost(Object form, BindException errors) throws Exception
+        public boolean handlePost(Object form, BindException errors)
         {
             try
             {
