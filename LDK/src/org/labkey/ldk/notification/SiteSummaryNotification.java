@@ -84,8 +84,6 @@ public class SiteSummaryNotification implements Notification
     private static final String lastSave = "lastSave";
     private static final String PROP_CATEGORY = "ldk.SiteSummaryNotification";
 
-    private NumberFormat _pctFormat = null;
-
     @Override
     public String getName()
     {
@@ -177,9 +175,6 @@ public class SiteSummaryNotification implements Notification
     public HtmlString getHtmlBody(Container c, User u)
     {
         Date start = new Date();
-
-        _pctFormat = NumberFormat.getPercentInstance();
-        _pctFormat.setMaximumFractionDigits(1);
 
         Map<String, String> saved = getSavedValues(c);
         Map<String, String> newValues = new HashMap<>();
@@ -341,7 +336,10 @@ public class SiteSummaryNotification implements Notification
             alerts.append(message).unsafeAppend("<br>");
         }
 
-        return cell.unsafeAppend(">").append(_pctFormat.format(pct)).unsafeAppend("</td>").getHtmlString();
+        NumberFormat pctFormat = NumberFormat.getPercentInstance();
+        pctFormat.setMaximumFractionDigits(1);
+
+        return cell.unsafeAppend(">").append(pctFormat.format(pct)).unsafeAppend("</td>").getHtmlString();
     }
 
     private void getPipelineJobCount(Container c, User u, final HtmlStringBuilder msg)

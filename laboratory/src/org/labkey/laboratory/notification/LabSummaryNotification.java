@@ -41,7 +41,8 @@ import org.labkey.api.util.HtmlStringBuilder;
 import org.labkey.api.util.JsonUtil;
 
 import java.text.NumberFormat;
-import java.text.SimpleDateFormat;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
@@ -52,12 +53,11 @@ import java.util.TreeMap;
 
 public class LabSummaryNotification implements Notification
 {
-    private static final SimpleDateFormat _dateTimeFormat = new SimpleDateFormat("yyyy-MM-dd kk:mm");
+    private static final DateTimeFormatter DATE_TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd kk:mm");
     private static final String lastSave = "lastSave";
     private static final String PROP_CATEGORY = "laboratory.LabSummaryNotification";
 
     private final Module _owner;
-    private NumberFormat _pctFormat = null;
 
     public LabSummaryNotification(Module owner)
     {
@@ -91,7 +91,7 @@ public class LabSummaryNotification implements Notification
     @Override
     public String getEmailSubject(Container c)
     {
-        return "Lab Data Summary: " + _dateTimeFormat.format(new Date());
+        return "Lab Data Summary: " + DATE_TIME_FORMAT.format(LocalDateTime.now());
     }
 
     @Override
@@ -151,15 +151,15 @@ public class LabSummaryNotification implements Notification
             cell.unsafeAppend(" style='background-color:yellow;'");
         }
 
-        return cell.unsafeAppend(">").append(_pctFormat.format(pct)).unsafeAppend("</td>").getHtmlString();
+        NumberFormat pctFormat = NumberFormat.getPercentInstance();
+        pctFormat.setMaximumFractionDigits(1);
+
+        return cell.unsafeAppend(">").append(pctFormat.format(pct)).unsafeAppend("</td>").getHtmlString();
     }
 
     @Override
     public HtmlString getHtmlBody(Container c, User u)
     {
-        _pctFormat = NumberFormat.getPercentInstance();
-        _pctFormat.setMaximumFractionDigits(1);
-
         Map<String, String> saved = getSavedValues(c);
         Map<String, String> newValues = new HashMap<>();
 
@@ -169,7 +169,7 @@ public class LabSummaryNotification implements Notification
         getDataSummary(c, u, msg, saved, newValues);
         getFileSummary(c, u, msg, saved, newValues);
 
-        msg.insert(0, HtmlStringBuilder.of("This email contains a summary of data and file usage.  It was run on: " + _dateTimeFormat.format(new Date()) + ".").unsafeAppend("<p></p>").getHtmlString());
+        msg.insert(0, HtmlStringBuilder.of("This email contains a summary of data and file usage.  It was run on: " + DATE_TIME_FORMAT.format(LocalDateTime.now()) + ".").unsafeAppend("<p></p>").getHtmlString());
 
         saveValues(c, saved, newValues);
 
