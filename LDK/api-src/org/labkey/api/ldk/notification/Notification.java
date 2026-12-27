@@ -46,7 +46,7 @@ public interface Notification
     String getCronString();
 
     /**
-     * @return The string describing the scheduled intervals.  This is solely used for display purposes, because it is difficult to translate the a list of ScheduledFuture object into english.
+     * @return The string describing the scheduled intervals. This is solely used for display purposes, because it is difficult to translate a list of ScheduledFuture object into English.
      * This string should make sense in the context of the text: 'Schedule : ' + {description here}
      */
     String getScheduleDescription();

@@ -17,8 +17,6 @@ package org.labkey.laboratory.notification;
 
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.time.DateUtils;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.labkey.api.action.SpringActionController;
@@ -54,13 +52,12 @@ import java.util.TreeMap;
 
 public class LabSummaryNotification implements Notification
 {
-    protected final static Logger log = LogManager.getLogger(LabSummaryNotification.class);
-    protected final static SimpleDateFormat _dateFormat = new SimpleDateFormat("yyyy-MM-dd");
-    protected final static SimpleDateFormat _dateTimeFormat = new SimpleDateFormat("yyyy-MM-dd kk:mm");
+    private static final SimpleDateFormat _dateTimeFormat = new SimpleDateFormat("yyyy-MM-dd kk:mm");
     private static final String lastSave = "lastSave";
-    private NumberFormat _pctFormat = null;
-    private final Module _owner;
     private static final String PROP_CATEGORY = "laboratory.LabSummaryNotification";
+
+    private final Module _owner;
+    private NumberFormat _pctFormat = null;
 
     public LabSummaryNotification(Module owner)
     {
@@ -168,7 +165,6 @@ public class LabSummaryNotification implements Notification
 
         HtmlStringBuilder msg = HtmlStringBuilder.of();
 
-        //getSecurityStats(c, u, msg, saved, newValues);
         getWorkbookSummary(c, u, msg, saved, newValues);
         getDataSummary(c, u, msg, saved, newValues);
         getFileSummary(c, u, msg, saved, newValues);
@@ -178,11 +174,6 @@ public class LabSummaryNotification implements Notification
         saveValues(c, saved, newValues);
 
         return msg.getHtmlString();
-    }
-
-    public void getSecurityStats(Container c, User u, final HtmlStringBuilder msg, Map<String, String> saved, Map<String, String> toSave)
-    {
-
     }
 
     public void getWorkbookSummary(Container c, User u, final HtmlStringBuilder msg, Map<String, String> saved, Map<String, String> toSave)
@@ -230,7 +221,7 @@ public class LabSummaryNotification implements Notification
                 previousCount = oldValueMap.getLong(key);
             }
 
-            String formattedTotal = total == null ? "" : NumberFormat.getInstance().format(total);
+            String formattedTotal = NumberFormat.getInstance().format(total);
             String formattedPreviousCount = previousCount == null ? "" : NumberFormat.getInstance().format(previousCount);
             HtmlString pctChange = getPctChange(previousCount, total, 0.05);
 
@@ -282,7 +273,7 @@ public class LabSummaryNotification implements Notification
                 previousCount = oldValueMap.getLong(key);
             }
 
-            String formattedTotal = total == null ? "" : NumberFormat.getInstance().format(total);
+            String formattedTotal = NumberFormat.getInstance().format(total);
             String formattedPreviousCount = previousCount == null ? "" : NumberFormat.getInstance().format(previousCount);
             HtmlString pctChange = getPctChange(previousCount, total, 0.05);
 
