@@ -28,6 +28,7 @@ import org.junit.Test;
 import org.labkey.api.data.Container;
 import org.labkey.api.data.SimpleFilter;
 import org.labkey.api.ldk.notification.AbstractNotification;
+import org.labkey.api.ldk.notification.EmailTables;
 import org.labkey.api.ldk.notification.Notification;
 import org.labkey.api.ldk.notification.NotificationSection;
 import org.labkey.api.module.ModuleLoader;
@@ -425,5 +426,33 @@ public class NotificationBodyTestCase extends AbstractContainerScopingTest
         SimpleFilter noMatch = new SimpleFilter(FieldKey.fromParts("Name"), "no such folder");
         assertEquals("", notification.checkHtml(c, u, HOSTILE, noMatch));
         assertEquals("", notification.checkLegacy(c, u, HOSTILE, noMatch));
+    }
+
+    private record CellCase(String description, String expected, String... values) {}
+
+    @Test
+    public void testAppendCells()
+    {
+        for (CellCase c : List.of(
+            new CellCase("no values", ""),
+            new CellCase("null", "<td></td>", (String) null),
+            new CellCase("empty", "<td></td>", ""),
+            new CellCase("markup", "<td>&lt;b&gt;Cats &amp; Dogs&lt;/b&gt;</td>", "<b>Cats & Dogs</b>"),
+            new CellCase("already encoded", "<td>&amp;amp;</td>", "&amp;"),
+            new CellCase("order", "<td>b</td><td></td><td>a</td><td></td><td>1,234</td>", "b", null, "a", "", "1,234")))
+        {
+            HtmlStringBuilder html = HtmlStringBuilder.unsafe("<tr>");
+            assertSame(c.description(), html, EmailTables.appendCells(html, c.values()));
+            assertEquals(c.description(), "<tr>" + c.expected(), html.toString());
+        }
+    }
+
+    @Test
+    public void testAppendCellsChaining()
+    {
+        HtmlStringBuilder html = HtmlStringBuilder.unsafe("<tr>");
+        EmailTables.appendCells(html, "a", "b").append(HtmlString.unsafe("<td style='color:red;'>5%</td>"));
+        EmailTables.appendCells(html, "c").unsafeAppend("</tr>");
+        assertEquals("<tr><td>a</td><td>b</td><td style='color:red;'>5%</td><td>c</td></tr>", html.toString());
     }
 }

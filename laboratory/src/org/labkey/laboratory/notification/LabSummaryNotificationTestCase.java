@@ -20,13 +20,18 @@ import org.junit.Test;
 import org.labkey.api.data.Container;
 import org.labkey.api.data.ContainerManager;
 import org.labkey.api.data.WorkbookContainerType;
+import org.labkey.api.files.FileContentService;
 import org.labkey.api.ldk.notification.Notification;
 import org.labkey.api.module.Module;
 import org.labkey.api.module.ModuleLoader;
 import org.labkey.api.security.permissions.AbstractContainerScopingTest;
+import org.labkey.api.util.FileUtil;
 import org.labkey.api.util.MailHelper;
+import org.labkey.api.util.PageFlowUtil;
 import org.labkey.laboratory.LaboratoryModule;
 
+import java.io.File;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -89,5 +94,35 @@ public class LabSummaryNotificationTestCase extends AbstractContainerScopingTest
         // The first run saved its counts, so the next one reports a change
         createWorkbook(child);
         assertContains(getBody(notification, parent), childCell + "<td>2</td><td>1</td><td style='background-color:yellow;'>100%</td></tr>");
+    }
+
+    @Test
+    public void testFileUsageRow() throws Exception
+    {
+        Module laboratory = ModuleLoader.getInstance().getModule(LaboratoryModule.class);
+        Container c = createContainer("Cats & Dogs", laboratory);
+        Notification notification = new LabSummaryNotification(laboratory);
+
+        File root = FileContentService.get().getFileRoot(c);
+        assertNotNull(root);
+        try
+        {
+            // An interrupted run can leave files behind
+            FileUtil.deleteDir(root);
+            FileUtil.createDirectories(root.toPath());
+            Files.writeString(FileUtil.appendName(root, "first.txt").toPath(), "0123456789");
+
+            String pathCells = "<tr><td>" + c.getPath().replace("&", "&amp;") + "</td><td>" + PageFlowUtil.filter(root.getPath()) + "</td>";
+            assertContains(getBody(notification, c), pathCells + "<td>10 bytes</td><td></td><td></td><td>1</td><td></td><td></td></tr>");
+
+            Files.writeString(FileUtil.appendName(root, "second.txt").toPath(), "01234");
+            assertContains(getBody(notification, c), pathCells +
+                "<td>15 bytes</td><td>10 bytes</td><td style='background-color:yellow;'>50%</td>" +
+                "<td>2</td><td>1</td><td style='background-color:yellow;'>100%</td></tr>");
+        }
+        finally
+        {
+            FileUtil.deleteDir(root);
+        }
     }
 }
