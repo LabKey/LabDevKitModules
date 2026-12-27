@@ -22,9 +22,14 @@ import org.labkey.api.data.Container;
 import org.labkey.api.data.PropertyManager;
 import org.labkey.api.data.PropertyManager.WritablePropertyMap;
 import org.labkey.api.files.FileContentService;
+import org.labkey.api.ldk.LDKService;
+import org.labkey.api.ldk.notification.NotificationSection;
+import org.labkey.api.security.User;
 import org.labkey.api.security.permissions.AbstractContainerScopingTest;
 import org.labkey.api.test.TestTimeout;
 import org.labkey.api.util.FileUtil;
+import org.labkey.api.util.HtmlString;
+import org.labkey.api.util.HtmlStringBuilder;
 import org.labkey.api.util.MailHelper;
 
 import java.io.File;
@@ -35,6 +40,36 @@ import java.util.List;
 public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTest
 {
     private static final String TABLE = "<table border=1 style='border-collapse: collapse;'><tr style='font-weight:bold;'><td>";
+
+    // Sections can't be unregistered, so these are singletons that are available only while the test runs
+    private static final TestSection HTML_SECTION = new TestSection()
+    {
+        @Override
+        public HtmlString getHtmlBody(Container c, User u)
+        {
+            return HtmlStringBuilder.unsafe("<i>").append("Section <1> & more").unsafeAppend("</i>").getHtmlString();
+        }
+    };
+    private static final TestSection LEGACY_SECTION = new TestSection()
+    {
+        @Override
+        public String getMessage(Container c, User u)
+        {
+            return "<u>Legacy &amp; encoded</u>";
+        }
+    };
+    private static final TestSection EMPTY_SECTION = new TestSection();
+
+    private static class TestSection implements NotificationSection
+    {
+        private static volatile Container _container;
+
+        @Override
+        public boolean isAvailable(Container c, User u)
+        {
+            return c.equals(_container);
+        }
+    }
 
     private String getBody(Container c) throws Exception
     {
@@ -61,6 +96,9 @@ public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTes
         File root = FileContentService.get().getFileRoot(child);
         assertNotNull(root);
         FileUtil.createDirectories(root.toPath());
+        for (NotificationSection section : List.of(HTML_SECTION, LEGACY_SECTION, EMPTY_SECTION))
+            LDKService.get().registerSiteSummaryNotification(section);
+        TestSection._container = parent;
         String body;
         try
         {
@@ -68,6 +106,7 @@ public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTes
         }
         finally
         {
+            TestSection._container = null;
             FileUtil.deleteDir(root);
         }
 
@@ -84,7 +123,9 @@ public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTes
             "<br><b>Lists Summary:</b><br><br>Total # of Lists: ",
             "<br><b>File Root Sizes:</b><br><br>" + TABLE + "Folder Path</td><td>File Path</td>",
             "<tr><td>" + encodedPath + "</td><td>",
-            "<td>0</td><td>4</td><td style='background-color:yellow;'>-100%</td></td></tr>"))
+            "<td>0</td><td>4</td><td style='background-color:yellow;'>-100%</td></td></tr>",
+            "<i>Section &lt;1&gt; &amp; more</i>",
+            "<u>Legacy &amp; encoded</u>"))
         {
             assertTrue("Expected " + expected + " in " + body, body.contains(expected));
         }
