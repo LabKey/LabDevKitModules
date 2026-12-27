@@ -18,8 +18,7 @@ package org.labkey.ldk.notification;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.apache.commons.lang3.time.DurationFormatUtils;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import org.jetbrains.annotations.Nullable;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.labkey.api.action.SpringActionController;
@@ -82,11 +81,10 @@ import java.util.TreeMap;
 
 public class SiteSummaryNotification implements Notification
 {
-    protected final static Logger log = LogManager.getLogger(SiteSummaryNotification.class);
     private static final String lastSave = "lastSave";
-    private NumberFormat _pctFormat = null;
-
     private static final String PROP_CATEGORY = "ldk.SiteSummaryNotification";
+
+    private NumberFormat _pctFormat = null;
 
     @Override
     public String getName()
@@ -311,7 +309,7 @@ public class SiteSummaryNotification implements Notification
                     s.getLabel(),
                     s.getContainer().getPath(),
                     NumberFormat.getInstance().format(count),
-                    previousValue == null ? "" : NumberFormat.getInstance().format(previousValue))
+                    formatNumber(previousValue))
                     .append(pctChange)
                     .unsafeAppend("</tr>");
             }
@@ -321,6 +319,11 @@ public class SiteSummaryNotification implements Notification
             if (!newValueMap.isEmpty())
                 toSave.put(studySize, new JSONObject(newValueMap).toString());
         }
+    }
+
+    private static String formatNumber(@Nullable Number number)
+    {
+        return number == null ? "" : NumberFormat.getInstance().format(number);
     }
 
     private HtmlString getPctChange(Long oldVal, Long newVal, double threshold, String message, HtmlStringBuilder alerts)
@@ -421,7 +424,7 @@ public class SiteSummaryNotification implements Notification
                     {
                         previousCount = oldValueMapCounts.get(key) == null || "null".equals(oldValueMapCounts.get(key)) ? null : oldValueMapCounts.getLong(fileCountKey);
                     }
-                    String formattedPreviousCount = previousCount == null ? "" : NumberFormat.getInstance().format(previousCount);
+                    String formattedPreviousCount = formatNumber(previousCount);
                     HtmlString pctChange2 = getPctChange(previousCount, totalFiles, 0.05, "The total number of files under the root for the container: " + key + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
 
                     msg.unsafeAppend("<tr>");
@@ -432,10 +435,10 @@ public class SiteSummaryNotification implements Notification
                         formattedPreviousSize)
                         .append(pctChange);
                     EmailTables.appendCells(msg,
-                        totalFiles == null ? "" : NumberFormat.getInstance().format(totalFiles),
+                        formatNumber(totalFiles),
                         formattedPreviousCount)
                         .append(pctChange2)
-                        .unsafeAppend("</td></tr>");
+                        .unsafeAppend("</tr>");
                 }
             }
         }
@@ -500,7 +503,7 @@ public class SiteSummaryNotification implements Notification
                     schema,
                     table,
                     NumberFormat.getInstance().format(total),
-                    previousValue == null ? "" : NumberFormat.getInstance().format(previousValue))
+                    formatNumber(previousValue))
                     .append(pctChange)
                     .unsafeAppend("</tr>");
             }
@@ -575,7 +578,7 @@ public class SiteSummaryNotification implements Notification
                     ld.getName(),
                     ld.getContainer().getPath(),
                     NumberFormat.getInstance().format(entry.getValue()),
-                    previousValue == null ? "" : NumberFormat.getInstance().format(previousValue))
+                    formatNumber(previousValue))
                     .append(pctChange)
                     .unsafeAppend("</tr>");
             }
@@ -666,7 +669,7 @@ public class SiteSummaryNotification implements Notification
                     p.getContainer().getPath(),
                     NumberFormat.getInstance().format(totals[0]),
                     NumberFormat.getInstance().format(totals[1]),
-                    previousValue == null ? "" : NumberFormat.getInstance().format(previousValue))
+                    formatNumber(previousValue))
                     .append(pctChange)
                     .unsafeAppend("</tr>");
             }

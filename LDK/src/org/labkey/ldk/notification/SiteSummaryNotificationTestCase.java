@@ -138,7 +138,7 @@ public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTes
             "<br><b>Lists Summary:</b><br><br>Total # of Lists: ",
             "<br><b>File Root Sizes:</b><br><br>" + TABLE + "Folder Path</td><td>File Path</td>",
             "<tr><td>" + encodedPath + "</td><td>",
-            "<td>0</td><td>4</td><td style='background-color:yellow;'>-100%</td></td></tr>",
+            "<td>0</td><td>4</td><td style='background-color:yellow;'>-100%</td></tr>",
             "<i>Section &lt;1&gt; &amp; more</i>",
             "<u>Legacy &amp; encoded</u>"))
         {
