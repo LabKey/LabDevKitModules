@@ -376,9 +376,8 @@ public class LDKController extends SpringActionController
             }
             else
             {
-                String msg = NotificationServiceImpl.get().getMessage(n, getContainer());
-                // getMessage() returns the email's text/html part as-is and encodes every other part
-                body = msg == null ? "The notification did not produce a message" : HtmlString.unsafe(msg);
+                HtmlString msg = NotificationServiceImpl.get().getMessage(n, getContainer());
+                body = msg == null ? "The notification did not produce a message" : msg;
             }
 
             return new HtmlView(DOM.createHtmlFragment(

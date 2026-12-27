@@ -37,8 +37,9 @@ import org.labkey.api.ldk.notification.Notification;
 import org.labkey.api.module.Module;
 import org.labkey.api.query.FieldKey;
 import org.labkey.api.security.User;
+import org.labkey.api.util.HtmlString;
+import org.labkey.api.util.HtmlStringBuilder;
 import org.labkey.api.util.JsonUtil;
-import org.labkey.api.util.PageFlowUtil;
 
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
@@ -138,26 +139,25 @@ public class LabSummaryNotification implements Notification
         }
     }
 
-    private String getPctChange(Long oldVal, Long newVal, double threshold)
+    private HtmlString getPctChange(Long oldVal, Long newVal, double threshold)
     {
         if (oldVal == null || newVal == null || oldVal == 0)
         {
-            return "<td></td>";
+            return HtmlStringBuilder.unsafe("<td></td>").getHtmlString();
         }
 
         double pct = (newVal.doubleValue() / oldVal.doubleValue()) - 1.0;
-        String style = "";
+        HtmlStringBuilder cell = HtmlStringBuilder.unsafe("<td");
         if (Math.abs(pct) > threshold)
         {
-            style = " style='background-color:yellow;'";
+            cell.unsafeAppend(" style='background-color:yellow;'");
         }
 
-        return "<td" + style + ">" + _pctFormat.format(pct) + "</td>";
-
+        return cell.unsafeAppend(">").append(_pctFormat.format(pct)).unsafeAppend("</td>").getHtmlString();
     }
 
     @Override
-    public String getMessageBodyHTML(Container c, User u)
+    public HtmlString getHtmlBody(Container c, User u)
     {
         _pctFormat = NumberFormat.getPercentInstance();
         _pctFormat.setMaximumFractionDigits(1);
@@ -165,31 +165,31 @@ public class LabSummaryNotification implements Notification
         Map<String, String> saved = getSavedValues(c);
         Map<String, String> newValues = new HashMap<>();
 
-        StringBuilder msg = new StringBuilder();
+        HtmlStringBuilder msg = HtmlStringBuilder.of();
 
         //getSecurityStats(c, u, msg, saved, newValues);
         getWorkbookSummary(c, u, msg, saved, newValues);
         getDataSummary(c, u, msg, saved, newValues);
         getFileSummary(c, u, msg, saved, newValues);
 
-        msg.insert(0, "This email contains a summary of data and file usage.  It was run on: " + _dateTimeFormat.format(new Date()) + ".<p></p>");
+        msg.insert(0, HtmlStringBuilder.of("This email contains a summary of data and file usage.  It was run on: " + _dateTimeFormat.format(new Date()) + ".").unsafeAppend("<p></p>").getHtmlString());
 
         saveValues(c, saved, newValues);
 
-        return msg.toString();
+        return msg.getHtmlString();
     }
 
-    public void getSecurityStats(Container c, User u, final StringBuilder msg, Map<String, String> saved, Map<String, String> toSave)
+    public void getSecurityStats(Container c, User u, final HtmlStringBuilder msg, Map<String, String> saved, Map<String, String> toSave)
     {
 
     }
 
-    public void getWorkbookSummary(Container c, User u, final StringBuilder msg, Map<String, String> saved, Map<String, String> toSave)
+    public void getWorkbookSummary(Container c, User u, final HtmlStringBuilder msg, Map<String, String> saved, Map<String, String> toSave)
     {
-        msg.append("<br><b>Workbook Summary:</b><br>");
+        msg.unsafeAppend("<br><b>Workbook Summary:</b><br>");
 
-        msg.append("<table border=1 style='border-collapse: collapse;'>");
-        msg.append("<tr style='font-weight:bold;'><td>").append("Folder").append("</td><td>").append("# of Workbooks").append("</td><td>").append("Previous Value").append("</td><td>").append("% Change").append("</td></tr>");
+        msg.unsafeAppend("<table border=1 style='border-collapse: collapse;'>");
+        msg.unsafeAppend("<tr style='font-weight:bold;'><td>Folder</td><td># of Workbooks</td><td>Previous Value</td><td>% Change</td></tr>");
 
         String rowCount = "workbookCount";
         Map<String, String> newValueMap = new HashMap<>();
@@ -231,23 +231,23 @@ public class LabSummaryNotification implements Notification
 
             String formattedTotal = total == null ? "" : NumberFormat.getInstance().format(total);
             String formattedPreviousCount = previousCount == null ? "" : NumberFormat.getInstance().format(previousCount);
-            String pctChange = getPctChange(previousCount, total, 0.05);
+            HtmlString pctChange = getPctChange(previousCount, total, 0.05);
 
-            msg.append("<tr><td>").append(PageFlowUtil.filter(folderPath)).append("</td><td>").append(formattedTotal).append("</td><td>").append(formattedPreviousCount).append("</td>").append(pctChange).append("</tr>");
+            msg.unsafeAppend("<tr><td>").append(folderPath).unsafeAppend("</td><td>").append(formattedTotal).unsafeAppend("</td><td>").append(formattedPreviousCount).unsafeAppend("</td>").append(pctChange).unsafeAppend("</tr>");
         }
 
-        msg.append("</table><p></p><hr>");
+        msg.unsafeAppend("</table><p></p><hr>");
 
         if (!newValueMap.isEmpty())
             toSave.put(rowCount, new JSONObject(newValueMap).toString());
     }
 
-    public void getDataSummary(Container c, User u, final StringBuilder msg, Map<String, String> saved, Map<String, String> toSave)
+    public void getDataSummary(Container c, User u, final HtmlStringBuilder msg, Map<String, String> saved, Map<String, String> toSave)
     {
-        msg.append("<br><b>Data Summary:</b><br>");
+        msg.unsafeAppend("<br><b>Data Summary:</b><br>");
 
-        msg.append("<table border=1 style='border-collapse: collapse;'>");
-        msg.append("<tr style='font-weight:bold;'><td>").append("Name").append("</td><td>").append("# of Rows").append("</td><td>").append("Previous Value").append("</td><td>").append("% Change").append("</td></tr>");
+        msg.unsafeAppend("<table border=1 style='border-collapse: collapse;'>");
+        msg.unsafeAppend("<tr style='font-weight:bold;'><td>Name</td><td># of Rows</td><td>Previous Value</td><td>% Change</td></tr>");
 
         String rowCount = "rowCount";
         Map<String, String> newValueMap = new HashMap<>();
@@ -277,20 +277,20 @@ public class LabSummaryNotification implements Notification
 
             String formattedTotal = total == null ? "" : NumberFormat.getInstance().format(total);
             String formattedPreviousCount = previousCount == null ? "" : NumberFormat.getInstance().format(previousCount);
-            String pctChange = getPctChange(previousCount, total, 0.05);
+            HtmlString pctChange = getPctChange(previousCount, total, 0.05);
 
-            msg.append("<tr><td>").append(PageFlowUtil.filter(item.getLabel())).append("</td><td>").append(formattedTotal).append("</td><td>").append(formattedPreviousCount).append("</td>").append(pctChange).append("</tr>");
+            msg.unsafeAppend("<tr><td>").append(item.getLabel()).unsafeAppend("</td><td>").append(formattedTotal).unsafeAppend("</td><td>").append(formattedPreviousCount).unsafeAppend("</td>").append(pctChange).unsafeAppend("</tr>");
         }
 
-        msg.append("</table><p></p><hr>");
+        msg.unsafeAppend("</table><p></p><hr>");
 
         if (!newValueMap.isEmpty())
             toSave.put(rowCount, new JSONObject(newValueMap).toString());
     }
 
-    public void getFileSummary(Container c, User u, final StringBuilder msg, Map<String, String> saved, Map<String, String> toSave)
+    public void getFileSummary(Container c, User u, final HtmlStringBuilder msg, Map<String, String> saved, Map<String, String> toSave)
     {
-        msg.append("<br><b>File Usage:</b><br>");
+        msg.unsafeAppend("<br><b>File Usage:</b><br>");
 
         String fileRootSizes = "fileRootSizes";
         String fileRootCounts = "fileRootCounts";
@@ -309,8 +309,8 @@ public class LabSummaryNotification implements Notification
                 ret.put(LDKService.get().getContainerSizeJson(child, u, false, true));
         }
 
-        msg.append("<table border=1 style='border-collapse: collapse;'><tr style='font-weight:bold;'>");
-        msg.append("<td>").append("Folder Path").append("</td><td>").append("File Path").append("</td><td>").append("Size").append("</td><td>").append("Previous Value").append("</td><td>").append("% Change").append("</td><td>").append("Total Files").append("</td><td>").append("Previous Value").append("</td><td>").append("% Change").append("</td></tr>");
+        msg.unsafeAppend("<table border=1 style='border-collapse: collapse;'><tr style='font-weight:bold;'>");
+        msg.unsafeAppend("<td>Folder Path</td><td>File Path</td><td>Size</td><td>Previous Value</td><td>% Change</td><td>Total Files</td><td>Previous Value</td><td>% Change</td></tr>");
 
         for (JSONObject json : JsonUtil.toJSONObjectList(ret))
         {
@@ -331,7 +331,7 @@ public class LabSummaryNotification implements Notification
                     }
 
                     String formattedPreviousSize = previousSize == null ? "" : FileUtils.byteCountToDisplaySize(previousSize);
-                    String pctChange = getPctChange(previousSize, size, 0.05);
+                    HtmlString pctChange = getPctChange(previousSize, size, 0.05);
 
                     //then do the same for file count
                     String fileCountKey = json.getString("path");
@@ -344,15 +344,15 @@ public class LabSummaryNotification implements Notification
                         previousCount = oldValueMapCounts.getLong(fileCountKey);
                     }
                     String formattedPreviousCount = previousCount == null ? "" : NumberFormat.getInstance().format(previousCount);
-                    String pctChange2 = getPctChange(previousCount, totalFiles, 0.05);
+                    HtmlString pctChange2 = getPctChange(previousCount, totalFiles, 0.05);
 
-                    msg.append("<tr><td>").append(PageFlowUtil.filter(json.getString("path"))).append("</td><td>").append(PageFlowUtil.filter(fr.getString("rootPath"))).append("</td><td>").append(PageFlowUtil.filter(fr.getString("rootSize"))).append("</td><td>").append(formattedPreviousSize).append("</td>").append(pctChange).append("<td>").append(NumberFormat.getInstance().format(totalFiles)).append("</td><td>").append(formattedPreviousCount).append("</td>").append(pctChange2).append("</tr>");
+                    msg.unsafeAppend("<tr><td>").append(json.getString("path")).unsafeAppend("</td><td>").append(fr.getString("rootPath")).unsafeAppend("</td><td>").append(fr.getString("rootSize")).unsafeAppend("</td><td>").append(formattedPreviousSize).unsafeAppend("</td>").append(pctChange).unsafeAppend("<td>").append(NumberFormat.getInstance().format(totalFiles)).unsafeAppend("</td><td>").append(formattedPreviousCount).unsafeAppend("</td>").append(pctChange2).unsafeAppend("</tr>");
                 }
             }
         }
 
-        msg.append("</table><br>");
-        msg.append("<hr>");
+        msg.unsafeAppend("</table><br>");
+        msg.unsafeAppend("<hr>");
 
         if (!newValueMap.isEmpty())
             toSave.put(fileRootSizes, new JSONObject(newValueMap).toString());

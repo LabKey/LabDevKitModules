@@ -16,11 +16,14 @@
 package org.labkey.api.ldk.notification;
 
 import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeBodyPart;
 import jakarta.mail.internet.MimeMessage;
+import jakarta.mail.internet.MimeMultipart;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.Nullable;
 import org.labkey.api.data.Container;
 import org.labkey.api.security.User;
+import org.labkey.api.util.HtmlString;
 import org.labkey.api.util.MailHelper;
 
 public interface Notification
@@ -49,26 +52,65 @@ public interface Notification
     String getScheduleDescription();
 
     /**
-     * @return The HTML body of the email message to be sent.  If null is returned, no email will be sent.
+     * @return The body as HTML that the implementer has already encoded, or null if this notification implements {@link #getHtmlBody} instead
+     * @deprecated Implement {@link #getHtmlBody}, building it with HtmlStringBuilder or DOM so that data values are encoded
+     */
+    @Deprecated
+    @Nullable
+    default String getMessageBodyHTML(Container c, User u)
+    {
+        return null;
+    }
+
+    /**
+     * @return The HTML body of the email message, or null if there is none
      */
     @Nullable
-    String getMessageBodyHTML(Container c, User u);
+    default HtmlString getHtmlBody(Container c, User u)
+    {
+        String html = getMessageBodyHTML(c, u);
+        return StringUtils.isEmpty(html) ? null : HtmlString.unsafe(html);
+    }
+
+    /**
+     * @return The plain-text body of the email message, sent verbatim, or null if there is none
+     */
+    @Nullable
+    default String getTextBody(Container c, User u)
+    {
+        return null;
+    }
 
     /**
      * @return The full body of the email message to be sent.  If null is returned, no email will be sent. Recipient list,
-     * sender, and subject will be populated separately.
+     * sender, and subject will be populated separately. By default, contains whichever of {@link #getTextBody} and
+     * {@link #getHtmlBody} are non-empty.
      */
     @Nullable
     default MimeMessage createMessage(Container c, User u) throws MessagingException
     {
-        String msg = getMessageBodyHTML(c, u);
-        if (StringUtils.isEmpty(msg))
+        String text = getTextBody(c, u);
+        HtmlString html = getHtmlBody(c, u);
+        boolean hasText = !StringUtils.isEmpty(text);
+        boolean hasHtml = !HtmlString.isEmpty(html);
+        if (!hasText && !hasHtml)
         {
             return null;
         }
 
         MailHelper.MultipartMessage message = MailHelper.createMultipartMessage();
-        message.setEncodedHtmlContent(msg);
+        // Mail clients display the last alternative they support, so text goes first
+        if (hasText)
+        {
+            // MultipartMessage.setTextContent() sets no charset, which corrupts non-ASCII text
+            MimeBodyPart textPart = new MimeBodyPart();
+            textPart.setText(text, "UTF-8");
+            message.setContent(new MimeMultipart("alternative", textPart));
+        }
+        if (hasHtml)
+        {
+            message.setEncodedHtmlContent(html.toString());
+        }
         return message;
     }
 

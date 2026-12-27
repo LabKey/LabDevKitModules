@@ -26,6 +26,9 @@ import org.labkey.api.ldk.LDKService;
 import org.labkey.api.ldk.notification.NotificationSection;
 import org.labkey.api.security.User;
 import org.labkey.api.security.permissions.AbstractContainerScopingTest;
+import org.labkey.api.study.Study;
+import org.labkey.api.study.StudyService;
+import org.labkey.api.study.TimepointType;
 import org.labkey.api.test.TestTimeout;
 import org.labkey.api.util.FileUtil;
 import org.labkey.api.util.HtmlString;
@@ -40,6 +43,9 @@ import java.util.List;
 public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTest
 {
     private static final String TABLE = "<table border=1 style='border-collapse: collapse;'><tr style='font-weight:bold;'><td>";
+
+    // A row of the login, table, study, list (five cells) or assay (seven) summary. File root rows have eight cells, so they don't match.
+    private static final String SERVER_ROW = "<tr>(<td[^>]*>[^<]*</td>){5}((<td[^>]*>[^<]*</td>){2})?</tr>";
 
     // Sections can't be unregistered, so these are singletons that are available only while the test runs
     private static final TestSection HTML_SECTION = new TestSection()
@@ -88,9 +94,15 @@ public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTes
         Container child = createChildContainer(parent, "Cats & Dogs");
         String encodedPath = parent.getPath() + "/Cats &amp; Dogs";
 
+        StudyService.get().createStudy(child, getAdmin(), null, TimepointType.VISIT, false);
+        Study study = StudyService.get().getStudy(child);
+        assertNotNull(study);
+        assertNull(study.getLabel());
+
         // A saved count that differs from the current one produces an alert
         WritablePropertyMap saved = PropertyManager.getWritableProperties(parent, "ldk.SiteSummaryNotification", true);
         saved.put("fileRootCounts", new JSONObject().put(child.getPath(), 4).toString());
+        saved.put("studySize", new JSONObject().put(study.getEntityId(), 4).toString());
         saved.save();
 
         File root = FileContentService.get().getFileRoot(child);
@@ -119,6 +131,9 @@ public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTes
             "<b>Other Misc Statistics:</b><br><br>Pipeline jobs created/modified in the past 24 hours: 0<br><hr>",
             "<br><b>The top 20 largest tables, by row count:</b><br><br>" + TABLE + "Schema</td><td>Table</td>",
             "</table><br>Size of LabKey DB: ",
+            "The number of rows in the study  has changed signficiantly since the last run on never<br>",
+            "<br><b>Study Summary:</b><br><br>" + TABLE + "Study Name</td><td>Container Path</td>",
+            "<tr><td></td><td>" + encodedPath + "</td><td>0</td><td>4</td><td style='background-color:yellow;'>-100%</td></tr>",
             "<br><b>Assay Summary:</b><br><br>" + TABLE + "Provider</td><td>Protocol</td>",
             "<br><b>Lists Summary:</b><br><br>Total # of Lists: ",
             "<br><b>File Root Sizes:</b><br><br>" + TABLE + "Folder Path</td><td>File Path</td>",
@@ -131,9 +146,13 @@ public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTes
         }
 
         assertFalse(body, body.contains("Cats & Dogs"));
-        assertFalse(body, body.contains("&amp;amp;"));
+        // Names elsewhere on the server can legitimately contain "&amp;" or "<b>", so drop their rows and everything after the file roots
+        int end = body.indexOf("</table><br><hr>", body.indexOf("<b>File Root Sizes:</b>"));
+        assertTrue(body, end > 0);
+        String controlled = body.substring(0, end).replaceAll(SERVER_ROW, "");
+        assertFalse(controlled, controlled.contains("&amp;amp;"));
         // Encoded markup would mean that a constant fragment was appended as data
         for (String tag : List.of("td", "/td", "tr", "br", "b", "p", "hr", "table"))
-            assertFalse("Encoded <" + tag + "> in " + body, body.contains("&lt;" + tag + "&gt;"));
+            assertFalse("Encoded <" + tag + "> in " + controlled, controlled.contains("&lt;" + tag + "&gt;"));
     }
 }
