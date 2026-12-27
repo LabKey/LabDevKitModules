@@ -49,6 +49,7 @@ import org.labkey.api.exp.list.ListDefinition;
 import org.labkey.api.exp.list.ListService;
 import org.labkey.api.exp.query.ExpRunTable;
 import org.labkey.api.ldk.LDKService;
+import org.labkey.api.ldk.notification.EmailTables;
 import org.labkey.api.ldk.notification.Notification;
 import org.labkey.api.ldk.notification.NotificationSection;
 import org.labkey.api.pipeline.PipelineService;
@@ -260,7 +261,14 @@ public class SiteSummaryNotification implements Notification
                     double logins = rs.getDouble("Logins");
                     double loginsPerUser = distinct == 0 ? 0 : logins / distinct;
 
-                    msg.unsafeAppend("<tr><td>").append(dayOfWeek.format(date)).unsafeAppend("</td><td>").append(dateFormat.format(date)).unsafeAppend("</td><td>").append(NumberFormat.getInstance().format(logins)).unsafeAppend("</td><td>").append(NumberFormat.getInstance().format(distinct)).unsafeAppend("</td><td>").append(NumberFormat.getInstance().format(loginsPerUser)).unsafeAppend("</td></tr>");
+                    msg.unsafeAppend("<tr>");
+                    EmailTables.appendCells(msg,
+                        dayOfWeek.format(date),
+                        dateFormat.format(date),
+                        NumberFormat.getInstance().format(logins),
+                        NumberFormat.getInstance().format(distinct),
+                        NumberFormat.getInstance().format(loginsPerUser))
+                        .unsafeAppend("</tr>");
                 }
             });
 
@@ -298,7 +306,14 @@ public class SiteSummaryNotification implements Notification
                 }
 
                 HtmlString pctChange = getPctChange(previousValue, count, 0.05, "The number of rows in the study " + Objects.toString(s.getLabel(), "") + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
-                msg.unsafeAppend("<tr><td>").append(s.getLabel()).unsafeAppend("</td><td>").append(s.getContainer().getPath()).unsafeAppend("</td><td>").append(NumberFormat.getInstance().format(count)).unsafeAppend("</td><td>").append(previousValue == null ? "" : NumberFormat.getInstance().format(previousValue)).unsafeAppend("</td>").append(pctChange).unsafeAppend("</tr>");
+                msg.unsafeAppend("<tr>");
+                EmailTables.appendCells(msg,
+                    s.getLabel(),
+                    s.getContainer().getPath(),
+                    NumberFormat.getInstance().format(count),
+                    previousValue == null ? "" : NumberFormat.getInstance().format(previousValue))
+                    .append(pctChange)
+                    .unsafeAppend("</tr>");
             }
 
             msg.unsafeAppend("</table>");
@@ -312,7 +327,7 @@ public class SiteSummaryNotification implements Notification
     {
         if (oldVal == null || newVal == null || oldVal == 0)
         {
-            return HtmlStringBuilder.unsafe("<td></td>").getHtmlString();
+            return HtmlString.unsafe("<td></td>");
         }
 
         double pct = (newVal.doubleValue() / oldVal.doubleValue()) - 1.0;
@@ -409,7 +424,18 @@ public class SiteSummaryNotification implements Notification
                     String formattedPreviousCount = previousCount == null ? "" : NumberFormat.getInstance().format(previousCount);
                     HtmlString pctChange2 = getPctChange(previousCount, totalFiles, 0.05, "The total number of files under the root for the container: " + key + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
 
-                    msg.unsafeAppend("<tr><td>").append(json.getString("path")).unsafeAppend("</td><td>").append(fr.getString("rootPath")).unsafeAppend("</td><td>").append(fr.getString("rootSize")).unsafeAppend("</td><td>").append(formattedPreviousSize).unsafeAppend("</td>").append(pctChange).unsafeAppend("<td>").append(totalFiles == null ? "" : NumberFormat.getInstance().format(totalFiles)).unsafeAppend("</td><td>").append(formattedPreviousCount).unsafeAppend("</td>").append(pctChange2).unsafeAppend("</td></tr>");
+                    msg.unsafeAppend("<tr>");
+                    EmailTables.appendCells(msg,
+                        json.getString("path"),
+                        fr.getString("rootPath"),
+                        fr.getString("rootSize"),
+                        formattedPreviousSize)
+                        .append(pctChange);
+                    EmailTables.appendCells(msg,
+                        totalFiles == null ? "" : NumberFormat.getInstance().format(totalFiles),
+                        formattedPreviousCount)
+                        .append(pctChange2)
+                        .unsafeAppend("</td></tr>");
                 }
             }
         }
@@ -469,7 +495,14 @@ public class SiteSummaryNotification implements Notification
                 }
 
                 HtmlString pctChange = getPctChange(previousValue, total, 0.05, "The number of rows in the table " + key + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
-                msg.unsafeAppend("<tr><td>").append(schema).unsafeAppend("</td><td>").append(table).unsafeAppend("</td><td>").append(NumberFormat.getInstance().format(total)).unsafeAppend("</td><td>").append(previousValue == null ? "" : NumberFormat.getInstance().format(previousValue)).unsafeAppend("</td>").append(pctChange).unsafeAppend("</tr>");
+                msg.unsafeAppend("<tr>");
+                EmailTables.appendCells(msg,
+                    schema,
+                    table,
+                    NumberFormat.getInstance().format(total),
+                    previousValue == null ? "" : NumberFormat.getInstance().format(previousValue))
+                    .append(pctChange)
+                    .unsafeAppend("</tr>");
             }
         });
 
@@ -536,7 +569,16 @@ public class SiteSummaryNotification implements Notification
             HtmlString pctChange = getPctChange(previousValue, entry.getValue(), 0.05, "The size of the list " + ld.getName() + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
 
             if (ld != null)
-                msg.unsafeAppend("<tr><td>").append(ld.getName()).unsafeAppend("</td><td>").append(ld.getContainer().getPath()).unsafeAppend("</td><td>").append(NumberFormat.getInstance().format(entry.getValue())).unsafeAppend("</td><td>").append(previousValue == null ? "" : NumberFormat.getInstance().format(previousValue)).unsafeAppend("</td>").append(pctChange).unsafeAppend("</tr>");
+            {
+                msg.unsafeAppend("<tr>");
+                EmailTables.appendCells(msg,
+                    ld.getName(),
+                    ld.getContainer().getPath(),
+                    NumberFormat.getInstance().format(entry.getValue()),
+                    previousValue == null ? "" : NumberFormat.getInstance().format(previousValue))
+                    .append(pctChange)
+                    .unsafeAppend("</tr>");
+            }
 
             if (!newValueMap.isEmpty())
                 toSave.put(listSizes, new JSONObject(newValueMap).toString());
@@ -617,7 +659,16 @@ public class SiteSummaryNotification implements Notification
                 }
 
                 HtmlString pctChange = getPctChange(previousValue, totals[1], 0.05, "The number of assay results for " + p.getName() + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
-                msg.unsafeAppend("<tr><td>").append(ap).unsafeAppend("</td><td>").append(p.getName()).unsafeAppend("</td><td>").append(p.getContainer().getPath()).unsafeAppend("</td><td>").append(NumberFormat.getInstance().format(totals[0])).unsafeAppend("</td><td>").append(NumberFormat.getInstance().format(totals[1])).unsafeAppend("</td><td>").append(previousValue == null ? "" : NumberFormat.getInstance().format(previousValue)).unsafeAppend("</td>").append(pctChange).unsafeAppend("</tr>");
+                msg.unsafeAppend("<tr>");
+                EmailTables.appendCells(msg,
+                    ap,
+                    p.getName(),
+                    p.getContainer().getPath(),
+                    NumberFormat.getInstance().format(totals[0]),
+                    NumberFormat.getInstance().format(totals[1]),
+                    previousValue == null ? "" : NumberFormat.getInstance().format(previousValue))
+                    .append(pctChange)
+                    .unsafeAppend("</tr>");
             }
         }
         msg.unsafeAppend("</table><br>");
