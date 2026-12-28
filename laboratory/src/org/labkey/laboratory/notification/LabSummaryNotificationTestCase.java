@@ -19,6 +19,8 @@ import jakarta.mail.internet.MimeMessage;
 import org.junit.Test;
 import org.labkey.api.data.Container;
 import org.labkey.api.data.ContainerManager;
+import org.labkey.api.data.PropertyManager;
+import org.labkey.api.data.PropertyManager.WritablePropertyMap;
 import org.labkey.api.data.WorkbookContainerType;
 import org.labkey.api.files.FileContentService;
 import org.labkey.api.ldk.notification.Notification;
@@ -119,6 +121,44 @@ public class LabSummaryNotificationTestCase extends AbstractContainerScopingTest
             assertContains(getBody(notification, c), pathCells +
                 "<td>15 bytes</td><td>10 bytes</td><td style='background-color:yellow;'>50%</td>" +
                 "<td>2</td><td>1</td><td style='background-color:yellow;'>100%</td></tr>");
+        }
+        finally
+        {
+            FileUtil.deleteDir(root);
+        }
+    }
+
+    @Test
+    public void testUnreadableFileRoot() throws Exception
+    {
+        Module laboratory = ModuleLoader.getInstance().getModule(LaboratoryModule.class);
+        Container c = createContainer("Unreadable File Root", laboratory);
+        Notification notification = new LabSummaryNotification(laboratory);
+
+        File root = FileContentService.get().getFileRoot(c);
+        assertNotNull(root);
+        try
+        {
+            // An interrupted run can leave files behind
+            FileUtil.deleteDir(root);
+            FileUtil.createDirectories(root.toPath());
+            Files.writeString(FileUtil.appendName(root, "first.txt").toPath(), "0123456789");
+
+            String pathCells = "<tr><td>" + c.getPath() + "</td><td>" + PageFlowUtil.filter(root.getPath()) + "</td>";
+            assertContains(getBody(notification, c), pathCells + "<td>10 bytes</td><td></td><td></td><td>1</td><td></td><td></td></tr>");
+
+            // Values are saved at most once a day, so backdate the save to have the next run replace them
+            WritablePropertyMap saved = PropertyManager.getWritableProperties(c, LabSummaryNotification.PROP_CATEGORY, false);
+            saved.put(LabSummaryNotification.lastSave, "0");
+            saved.save();
+
+            // The size of a root that isn't a directory can't be read
+            FileUtil.deleteDir(root);
+            Files.writeString(root.toPath(), "not a directory");
+            assertContains(getBody(notification, c), pathCells + "<td></td><td>10 bytes</td><td></td><td></td><td>1</td><td></td></tr>");
+
+            // The next run has no previous values to compare with
+            assertContains(getBody(notification, c), pathCells + "<td></td><td></td><td></td><td></td><td></td><td></td></tr>");
         }
         finally
         {

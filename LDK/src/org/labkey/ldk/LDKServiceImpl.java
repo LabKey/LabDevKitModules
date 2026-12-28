@@ -51,6 +51,7 @@ import org.labkey.ldk.query.ColumnOrderCustomizer;
 import org.labkey.ldk.query.DefaultTableCustomizer;
 
 import java.io.File;
+import java.io.UncheckedIOException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -144,26 +145,25 @@ public class LDKServiceImpl extends LDKService
 
     private JSONObject getJSONForRoot(File fileRoot, String name, boolean includeFileCount)
     {
+        JSONObject obj = new JSONObject();
+        obj.put("name", name);
+        obj.put("rootPath", fileRoot.getPath());
+
         try
         {
-            JSONObject obj = new JSONObject();
-            obj.put("name", name);
-            obj.put("rootPath", fileRoot.getPath());
             long size = FileUtils.sizeOfDirectory(fileRoot);
             obj.put("rootSizeInt", size);
             obj.put("rootSize", FileUtils.byteCountToDisplaySize(size));
             if (includeFileCount)
                 obj.put("totalFiles", getFileCount(fileRoot));
-
-            return obj;
         }
-        catch (IllegalArgumentException e)
+        catch (IllegalArgumentException | UncheckedIOException e)
         {
             //NOTE: this has been hit when there are bad symlinks under a file root
-            _log.error(e.getMessage(), e);
+            _log.error("Unable to determine the size of file root {}", fileRoot, e);
         }
 
-        return new JSONObject();
+        return obj;
     }
 
     private int getFileCount(File file)

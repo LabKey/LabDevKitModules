@@ -54,8 +54,8 @@ import java.util.TreeMap;
 public class LabSummaryNotification implements Notification
 {
     private static final DateTimeFormatter DATE_TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd kk:mm");
-    private static final String lastSave = "lastSave";
-    private static final String PROP_CATEGORY = "laboratory.LabSummaryNotification";
+    static final String lastSave = "lastSave";
+    static final String PROP_CATEGORY = "laboratory.LabSummaryNotification";
 
     private final Module _owner;
 
@@ -327,7 +327,7 @@ public class LabSummaryNotification implements Notification
                     String key = json.getString("path");
                     Long size = fr.has("rootSizeInt") ? fr.getLong("rootSizeInt") : null;
 
-                    newValueMap.put(key, String.valueOf(size));
+                    newValueMap.put(key, size == null ? null : size.toString());
                     Long previousSize = null;
                     if (oldValueMap != null && oldValueMap.has(key))
                     {
@@ -341,7 +341,7 @@ public class LabSummaryNotification implements Notification
                     String fileCountKey = json.getString("path");
                     Long totalFiles = fr.has("totalFiles") ? fr.getLong("totalFiles") : null;
 
-                    newValueMapCounts.put(fileCountKey, String.valueOf(totalFiles));
+                    newValueMapCounts.put(fileCountKey, totalFiles == null ? null : totalFiles.toString());
                     Long previousCount = null;
                     if (oldValueMapCounts != null && oldValueMapCounts.has(fileCountKey))
                     {
@@ -354,11 +354,11 @@ public class LabSummaryNotification implements Notification
                     EmailTables.appendCells(msg,
                         json.getString("path"),
                         fr.getString("rootPath"),
-                        fr.getString("rootSize"),
+                        fr.optString("rootSize", null),
                         formattedPreviousSize)
                         .append(pctChange);
                     EmailTables.appendCells(msg,
-                        NumberFormat.getInstance().format(totalFiles),
+                        totalFiles == null ? "" : NumberFormat.getInstance().format(totalFiles),
                         formattedPreviousCount)
                         .append(pctChange2)
                         .unsafeAppend("</tr>");

@@ -34,8 +34,10 @@ import org.labkey.api.util.FileUtil;
 import org.labkey.api.util.HtmlString;
 import org.labkey.api.util.HtmlStringBuilder;
 import org.labkey.api.util.MailHelper;
+import org.labkey.api.util.PageFlowUtil;
 
 import java.io.File;
+import java.nio.file.Files;
 import java.util.List;
 
 // The report counts the rows of every study, list and assay on the server
@@ -108,6 +110,15 @@ public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTes
         File root = FileContentService.get().getFileRoot(child);
         assertNotNull(root);
         FileUtil.createDirectories(root.toPath());
+
+        // The size of a root that isn't a directory can't be read
+        Container unreadable = createChildContainer(parent, "Unreadable");
+        File unreadableRoot = FileContentService.get().getFileRoot(unreadable);
+        assertNotNull(unreadableRoot);
+        FileUtil.deleteDir(unreadableRoot);
+        FileUtil.createDirectories(unreadableRoot.getParentFile().toPath());
+        Files.writeString(unreadableRoot.toPath(), "not a directory");
+
         for (NotificationSection section : List.of(HTML_SECTION, LEGACY_SECTION, EMPTY_SECTION))
             LDKService.get().registerSiteSummaryNotification(section);
         TestSection._container = parent;
@@ -120,6 +131,7 @@ public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTes
         {
             TestSection._container = null;
             FileUtil.deleteDir(root);
+            FileUtil.deleteDir(unreadableRoot);
         }
 
         assertTrue(body, body.startsWith("This email contains a series of alerts designed for site admins.  It was run on: "));
@@ -139,6 +151,7 @@ public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTes
             "<br><b>File Root Sizes:</b><br><br>" + TABLE + "Folder Path</td><td>File Path</td>",
             "<tr><td>" + encodedPath + "</td><td>",
             "<td>0</td><td>4</td><td style='background-color:yellow;'>-100%</td></tr>",
+            "<tr><td>" + unreadable.getPath() + "</td><td>" + PageFlowUtil.filter(unreadableRoot.getPath()) + "</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>",
             "<i>Section &lt;1&gt; &amp; more</i>",
             "<u>Legacy &amp; encoded</u>"))
         {

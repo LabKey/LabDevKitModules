@@ -122,7 +122,7 @@
                             html: [
                                 'Root Type: ' + fr.name,
                                 'Path: ' + fr.rootPath,
-                                'Size: ' + fr.rootSize,
+                                'Size: ' + (Ext4.isEmpty(fr.rootSize) ? 'Unknown' : fr.rootSize),
                                 (Ext4.isEmpty(fr.totalFiles) ? '' : 'Total Files: ' + fr.totalFiles)
                             ].join('<br>')
                         });

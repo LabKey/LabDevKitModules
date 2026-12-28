@@ -429,7 +429,7 @@ public class SiteSummaryNotification implements Notification
                     EmailTables.appendCells(msg,
                         json.getString("path"),
                         fr.getString("rootPath"),
-                        fr.getString("rootSize"),
+                        fr.optString("rootSize", null),
                         formattedPreviousSize)
                         .append(pctChange);
                     EmailTables.appendCells(msg,
