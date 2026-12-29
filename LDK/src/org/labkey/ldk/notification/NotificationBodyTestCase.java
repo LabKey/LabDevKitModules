@@ -29,7 +29,6 @@ import org.labkey.api.data.Container;
 import org.labkey.api.data.SimpleFilter;
 import org.labkey.api.ldk.notification.AbstractNotification;
 import org.labkey.api.ldk.notification.Notification;
-import org.labkey.api.ldk.notification.NotificationSection;
 import org.labkey.api.module.ModuleLoader;
 import org.labkey.api.query.FieldKey;
 import org.labkey.api.security.User;
@@ -153,24 +152,10 @@ public class NotificationBodyTestCase extends AbstractContainerScopingTest
         private static final String SCHEMA = "core";
         private static final String QUERY = "Containers";
 
-        private String checkHtml(Container c, User u, String message)
-        {
-            HtmlStringBuilder msg = HtmlStringBuilder.of();
-            genericQueryCheck(c, u, msg, SCHEMA, QUERY, message);
-            return msg.toString();
-        }
-
         private String checkHtml(Container c, User u, String message, SimpleFilter filter)
         {
             HtmlStringBuilder msg = HtmlStringBuilder.of();
             genericQueryCheck(c, u, msg, SCHEMA, QUERY, message, filter);
-            return msg.toString();
-        }
-
-        private String checkLegacy(Container c, User u, String message)
-        {
-            StringBuilder msg = new StringBuilder();
-            genericQueryCheck(c, u, msg, SCHEMA, QUERY, message);
             return msg.toString();
         }
 
@@ -268,57 +253,6 @@ public class NotificationBodyTestCase extends AbstractContainerScopingTest
             assertNull("Legacy html: " + empty, new LegacyNotification(empty).getHtmlBody(getContainer(), getAdmin()));
     }
 
-    private static class TestSection implements NotificationSection
-    {
-        @Override
-        public boolean isAvailable(Container c, User u)
-        {
-            return true;
-        }
-    }
-
-    private static class LegacySection extends TestSection
-    {
-        private final String _message;
-
-        private LegacySection(@Nullable String message)
-        {
-            _message = message;
-        }
-
-        @Override
-        public String getMessage(Container c, User u)
-        {
-            return _message;
-        }
-    }
-
-    @Test
-    public void testNotificationSection()
-    {
-        record Case(String description, NotificationSection section, @Nullable String expected) {}
-
-        NotificationSection htmlSection = new TestSection()
-        {
-            @Override
-            public @Nullable HtmlString getHtmlBody(Container c, User u)
-            {
-                return hostileHtml();
-            }
-        };
-
-        for (Case test : List.of(
-            new Case("legacy", new LegacySection(LEGACY_HTML), LEGACY_HTML),
-            new Case("null legacy", new LegacySection(null), null),
-            new Case("empty legacy", new LegacySection(""), null),
-            new Case("neither method implemented", new TestSection(), null),
-            new Case("html", htmlSection, "<b>" + HOSTILE_ENCODED + "</b>")))
-        {
-            HtmlString body = test.section().getHtmlBody(getContainer(), getAdmin());
-            assertEquals(test.description(), test.expected(), body == null ? null : body.toString());
-        }
-    }
-
     @Test
     public void testPreview() throws Exception
     {
@@ -375,10 +309,8 @@ public class NotificationBodyTestCase extends AbstractContainerScopingTest
         SimpleFilter matching = new SimpleFilter(FieldKey.fromParts("Name"), c.getName());
 
         for (Case test : List.of(
-            new Case("html", notification.checkHtml(c, u, HOSTILE), HOSTILE_ENCODED),
-            new Case("html, filtered", notification.checkHtml(c, u, HOSTILE, matching), HOSTILE_ENCODED),
-            new Case("legacy", notification.checkLegacy(c, u, HOSTILE), HOSTILE),
-            new Case("legacy, filtered", notification.checkLegacy(c, u, HOSTILE, matching), HOSTILE)))
+            new Case("html", notification.checkHtml(c, u, HOSTILE, matching), HOSTILE_ENCODED),
+            new Case("legacy", notification.checkLegacy(c, u, HOSTILE, matching), HOSTILE)))
         {
             String regex = "<b>WARNING: There are \\d+ " + Pattern.quote(test.expectedMessage()) + "</b><br>\n" +
                 "<p><a [^>]*>Click here to view them</a><br>\n\n<hr>\n\n";

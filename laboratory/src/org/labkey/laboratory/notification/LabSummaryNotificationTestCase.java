@@ -92,7 +92,7 @@ public class LabSummaryNotificationTestCase extends AbstractContainerScopingTest
     }
 
     @Test
-    public void testFileUsageRow() throws Exception
+    public void testFileUsage() throws Exception
     {
         Module laboratory = ModuleLoader.getInstance().getModule(LaboratoryModule.class);
         Container c = createContainer("Cats & Dogs", laboratory);
@@ -114,31 +114,6 @@ public class LabSummaryNotificationTestCase extends AbstractContainerScopingTest
             assertContains(getBody(notification, c), pathCells +
                 "<td>15 bytes</td><td>10 bytes</td><td style='background-color:yellow;'>50%</td>" +
                 "<td>2</td><td>1</td><td style='background-color:yellow;'>100%</td></tr>");
-        }
-        finally
-        {
-            FileUtil.deleteDir(root);
-        }
-    }
-
-    @Test
-    public void testUnreadableFileRoot() throws Exception
-    {
-        Module laboratory = ModuleLoader.getInstance().getModule(LaboratoryModule.class);
-        Container c = createContainer("Unreadable File Root", laboratory);
-        Notification notification = new LabSummaryNotification(laboratory);
-
-        File root = FileContentService.get().getFileRoot(c);
-        assertNotNull(root);
-        try
-        {
-            // An interrupted run can leave files behind
-            FileUtil.deleteDir(root);
-            FileUtil.createDirectories(root.toPath());
-            Files.writeString(FileUtil.appendName(root, "first.txt").toPath(), "0123456789");
-
-            String pathCells = "<tr><td>" + c.getPath() + "</td><td>" + PageFlowUtil.filter(root.getPath()) + "</td>";
-            assertContains(getBody(notification, c), pathCells + "<td>10 bytes</td><td></td><td></td><td>1</td><td></td><td></td></tr>");
 
             // Values are saved at most once a day, so backdate the save to have the next run replace them
             WritablePropertyMap saved = PropertyManager.getWritableProperties(c, LabSummaryNotification.PROP_CATEGORY, false);

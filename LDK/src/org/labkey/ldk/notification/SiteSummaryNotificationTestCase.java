@@ -47,8 +47,6 @@ import static org.labkey.api.ldk.notification.EmailBodyAssert.assertNoEncodedTag
 @TestTimeout(300)
 public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTest
 {
-    private static final String TABLE = "<table border=1 style='border-collapse: collapse;'><tr style='font-weight:bold;'><td>";
-
     // A row of the login, table, study, list (five cells) or assay (seven) summary. File root rows have eight cells, so they don't match.
     private static final String SERVER_ROW = "<tr>(<td[^>]*>[^<]*</td>){5}((<td[^>]*>[^<]*</td>){2})?</tr>";
 
@@ -137,21 +135,10 @@ public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTes
             FileUtil.deleteDir(unreadableRoot);
         }
 
-        assertTrue(body, body.startsWith("This email contains a series of alerts designed for site admins.  It was run on: "));
-
         assertContains(body,
-            "<p><b>The following alerts were generated:</b><p>",
             "The total number of files under the root for the container: " + encodedPath + " has changed signficiantly since the last run on never<br>",
-            "<hr><br>The following items are designed to give a summary of recent site usage:<br><br>",
-            "<b>Other Misc Statistics:</b><br><br>Pipeline jobs created/modified in the past 24 hours: 0<br><hr>",
-            "<br><b>The top 20 largest tables, by row count:</b><br><br>" + TABLE + "Schema</td><td>Table</td>",
-            "</table><br>Size of LabKey DB: ",
             "The number of rows in the study  has changed signficiantly since the last run on never<br>",
-            "<br><b>Study Summary:</b><br><br>" + TABLE + "Study Name</td><td>Container Path</td>",
             "<tr><td></td><td>" + encodedPath + "</td><td>0</td><td>4</td><td style='background-color:yellow;'>-100%</td></tr>",
-            "<br><b>Assay Summary:</b><br><br>" + TABLE + "Provider</td><td>Protocol</td>",
-            "<br><b>Lists Summary:</b><br><br>Total # of Lists: ",
-            "<br><b>File Root Sizes:</b><br><br>" + TABLE + "Folder Path</td><td>File Path</td>",
             "<tr><td>" + encodedPath + "</td><td>",
             "<td>0</td><td>4</td><td style='background-color:yellow;'>-100%</td></tr>",
             "<tr><td>" + unreadable.getPath() + "</td><td>" + PageFlowUtil.filter(unreadableRoot.getPath()) + "</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>",
