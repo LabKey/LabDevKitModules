@@ -34,8 +34,9 @@ import org.labkey.laboratory.LaboratoryModule;
 
 import java.io.File;
 import java.nio.file.Files;
-import java.util.List;
 import java.util.regex.Pattern;
+
+import static org.labkey.api.ldk.notification.EmailBodyAssert.assertContains;
 
 public class LabSummaryNotificationTestCase extends AbstractContainerScopingTest
 {
@@ -56,11 +57,6 @@ public class LabSummaryNotificationTestCase extends AbstractContainerScopingTest
         ContainerManager.createContainer(parent, null, "Test workbook", null, WorkbookContainerType.NAME, getAdmin());
     }
 
-    private void assertContains(String body, String expected)
-    {
-        assertTrue("Expected " + expected + " in " + body, body.contains(expected));
-    }
-
     @Test
     public void testBody() throws Exception
     {
@@ -77,14 +73,11 @@ public class LabSummaryNotificationTestCase extends AbstractContainerScopingTest
             Pattern.quote(".<p></p><br><b>Workbook Summary:</b><br>" + TABLE + HEADER_ROW);
         assertTrue(body, Pattern.compile(start).matcher(body).lookingAt());
 
-        for (String expected : List.of(
+        assertContains(body,
             HEADER_ROW + "Folder</td><td># of Workbooks</td><td>Previous Value</td><td>% Change</td></tr>",
             "</table><p></p><hr><br><b>Data Summary:</b><br>" + TABLE + HEADER_ROW + "Name</td><td># of Rows</td>",
             "</table><p></p><hr><br><b>File Usage:</b><br>" + TABLE + HEADER_ROW + "Folder Path</td><td>File Path</td>",
-            "</table><br><hr>"))
-        {
-            assertContains(body, expected);
-        }
+            "</table><br><hr>");
 
         String childCell = "<tr><td>" + parent.getPath() + "/Cats &amp; Dogs</td>";
         assertContains(body, "<tr><td>" + parent.getPath() + "</td><td>0</td><td></td><td></td></tr>");

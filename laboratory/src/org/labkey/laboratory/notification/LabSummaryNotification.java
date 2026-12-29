@@ -31,7 +31,6 @@ import org.labkey.api.laboratory.DataProvider;
 import org.labkey.api.laboratory.LaboratoryService;
 import org.labkey.api.laboratory.SummaryNavItem;
 import org.labkey.api.ldk.LDKService;
-import org.labkey.api.ldk.notification.EmailTables;
 import org.labkey.api.ldk.notification.Notification;
 import org.labkey.api.module.Module;
 import org.labkey.api.query.FieldKey;
@@ -50,6 +49,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+
+import static org.labkey.api.util.DOM.TD;
+import static org.labkey.api.util.DOM.TR;
 
 public class LabSummaryNotification implements Notification
 {
@@ -225,13 +227,11 @@ public class LabSummaryNotification implements Notification
             String formattedPreviousCount = previousCount == null ? "" : NumberFormat.getInstance().format(previousCount);
             HtmlString pctChange = getPctChange(previousCount, total, 0.05);
 
-            msg.unsafeAppend("<tr>");
-            EmailTables.appendCells(msg,
-                folderPath,
-                formattedTotal,
-                formattedPreviousCount)
-                .append(pctChange)
-                .unsafeAppend("</tr>");
+            msg.append(TR(
+                TD(folderPath),
+                TD(formattedTotal),
+                TD(formattedPreviousCount),
+                pctChange));
         }
 
         msg.unsafeAppend("</table><p></p><hr>");
@@ -277,13 +277,11 @@ public class LabSummaryNotification implements Notification
             String formattedPreviousCount = previousCount == null ? "" : NumberFormat.getInstance().format(previousCount);
             HtmlString pctChange = getPctChange(previousCount, total, 0.05);
 
-            msg.unsafeAppend("<tr>");
-            EmailTables.appendCells(msg,
-                item.getLabel(),
-                formattedTotal,
-                formattedPreviousCount)
-                .append(pctChange)
-                .unsafeAppend("</tr>");
+            msg.append(TR(
+                TD(item.getLabel()),
+                TD(formattedTotal),
+                TD(formattedPreviousCount),
+                pctChange));
         }
 
         msg.unsafeAppend("</table><p></p><hr>");
@@ -350,18 +348,15 @@ public class LabSummaryNotification implements Notification
                     String formattedPreviousCount = previousCount == null ? "" : NumberFormat.getInstance().format(previousCount);
                     HtmlString pctChange2 = getPctChange(previousCount, totalFiles, 0.05);
 
-                    msg.unsafeAppend("<tr>");
-                    EmailTables.appendCells(msg,
-                        json.getString("path"),
-                        fr.getString("rootPath"),
-                        fr.optString("rootSize", null),
-                        formattedPreviousSize)
-                        .append(pctChange);
-                    EmailTables.appendCells(msg,
-                        totalFiles == null ? "" : NumberFormat.getInstance().format(totalFiles),
-                        formattedPreviousCount)
-                        .append(pctChange2)
-                        .unsafeAppend("</tr>");
+                    msg.append(TR(
+                        TD(json.getString("path")),
+                        TD(fr.getString("rootPath")),
+                        TD(fr.optString("rootSize", null)),
+                        TD(formattedPreviousSize),
+                        pctChange,
+                        TD(totalFiles == null ? "" : NumberFormat.getInstance().format(totalFiles)),
+                        TD(formattedPreviousCount),
+                        pctChange2));
                 }
             }
         }

@@ -25,6 +25,8 @@ import org.labkey.api.view.ActionURL;
 import org.labkey.laboratory.LaboratoryModule;
 import org.springframework.mock.web.MockHttpServletResponse;
 
+import static org.labkey.api.ldk.notification.EmailBodyAssert.assertContains;
+
 /** Tests LDK's preview page here because it needs a registered notification that is available outside the root. */
 public class NotificationPreviewTestCase extends AbstractContainerScopingTest
 {
@@ -43,11 +45,8 @@ public class NotificationPreviewTestCase extends AbstractContainerScopingTest
         assertStatus(200, response);
 
         String html = response.getContentAsString();
-        for (String expected : new String[]{
+        assertContains(html,
             "<br><b>Workbook Summary:</b><br><table border=1 style='border-collapse: collapse;'>",
-            "<tr><td>" + parent.getPath() + "/Cats &amp; Dogs</td><td>0</td>"})
-        {
-            assertTrue("Expected " + expected + " in " + html, html.contains(expected));
-        }
+            "<tr><td>" + parent.getPath() + "/Cats &amp; Dogs</td><td>0</td>");
     }
 }

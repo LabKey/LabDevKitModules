@@ -40,6 +40,9 @@ import java.io.File;
 import java.nio.file.Files;
 import java.util.List;
 
+import static org.labkey.api.ldk.notification.EmailBodyAssert.assertContains;
+import static org.labkey.api.ldk.notification.EmailBodyAssert.assertNoEncodedTags;
+
 // The report counts the rows of every study, list and assay on the server
 @TestTimeout(300)
 public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTest
@@ -136,7 +139,7 @@ public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTes
 
         assertTrue(body, body.startsWith("This email contains a series of alerts designed for site admins.  It was run on: "));
 
-        for (String expected : List.of(
+        assertContains(body,
             "<p><b>The following alerts were generated:</b><p>",
             "The total number of files under the root for the container: " + encodedPath + " has changed signficiantly since the last run on never<br>",
             "<hr><br>The following items are designed to give a summary of recent site usage:<br><br>",
@@ -153,10 +156,7 @@ public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTes
             "<td>0</td><td>4</td><td style='background-color:yellow;'>-100%</td></tr>",
             "<tr><td>" + unreadable.getPath() + "</td><td>" + PageFlowUtil.filter(unreadableRoot.getPath()) + "</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>",
             "<i>Section &lt;1&gt; &amp; more</i>",
-            "<u>Legacy &amp; encoded</u>"))
-        {
-            assertTrue("Expected " + expected + " in " + body, body.contains(expected));
-        }
+            "<u>Legacy &amp; encoded</u>");
 
         assertFalse(body, body.contains("Cats & Dogs"));
         // Names elsewhere on the server can legitimately contain "&amp;" or "<b>", so drop their rows and everything after the file roots
@@ -164,8 +164,6 @@ public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTes
         assertTrue(body, end > 0);
         String controlled = body.substring(0, end).replaceAll(SERVER_ROW, "");
         assertFalse(controlled, controlled.contains("&amp;amp;"));
-        // Encoded markup would mean that a constant fragment was appended as data
-        for (String tag : List.of("td", "/td", "tr", "br", "b", "p", "hr", "table"))
-            assertFalse("Encoded <" + tag + "> in " + controlled, controlled.contains("&lt;" + tag + "&gt;"));
+        assertNoEncodedTags(controlled);
     }
 }

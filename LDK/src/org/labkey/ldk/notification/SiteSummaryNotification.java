@@ -48,7 +48,6 @@ import org.labkey.api.exp.list.ListDefinition;
 import org.labkey.api.exp.list.ListService;
 import org.labkey.api.exp.query.ExpRunTable;
 import org.labkey.api.ldk.LDKService;
-import org.labkey.api.ldk.notification.EmailTables;
 import org.labkey.api.ldk.notification.Notification;
 import org.labkey.api.ldk.notification.NotificationSection;
 import org.labkey.api.pipeline.PipelineService;
@@ -78,6 +77,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
+
+import static org.labkey.api.util.DOM.TD;
+import static org.labkey.api.util.DOM.TR;
 
 public class SiteSummaryNotification implements Notification
 {
@@ -254,14 +256,12 @@ public class SiteSummaryNotification implements Notification
                     double logins = rs.getDouble("Logins");
                     double loginsPerUser = distinct == 0 ? 0 : logins / distinct;
 
-                    msg.unsafeAppend("<tr>");
-                    EmailTables.appendCells(msg,
-                        dayOfWeek.format(date),
-                        dateFormat.format(date),
-                        NumberFormat.getInstance().format(logins),
-                        NumberFormat.getInstance().format(distinct),
-                        NumberFormat.getInstance().format(loginsPerUser))
-                        .unsafeAppend("</tr>");
+                    msg.append(TR(
+                        TD(dayOfWeek.format(date)),
+                        TD(dateFormat.format(date)),
+                        TD(NumberFormat.getInstance().format(logins)),
+                        TD(NumberFormat.getInstance().format(distinct)),
+                        TD(NumberFormat.getInstance().format(loginsPerUser))));
                 }
             });
 
@@ -299,14 +299,12 @@ public class SiteSummaryNotification implements Notification
                 }
 
                 HtmlString pctChange = getPctChange(previousValue, count, 0.05, "The number of rows in the study " + Objects.toString(s.getLabel(), "") + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
-                msg.unsafeAppend("<tr>");
-                EmailTables.appendCells(msg,
-                    s.getLabel(),
-                    s.getContainer().getPath(),
-                    NumberFormat.getInstance().format(count),
-                    formatNumber(previousValue))
-                    .append(pctChange)
-                    .unsafeAppend("</tr>");
+                msg.append(TR(
+                    TD(s.getLabel()),
+                    TD(s.getContainer().getPath()),
+                    TD(NumberFormat.getInstance().format(count)),
+                    TD(formatNumber(previousValue)),
+                    pctChange));
             }
 
             msg.unsafeAppend("</table>");
@@ -425,18 +423,15 @@ public class SiteSummaryNotification implements Notification
                     String formattedPreviousCount = formatNumber(previousCount);
                     HtmlString pctChange2 = getPctChange(previousCount, totalFiles, 0.05, "The total number of files under the root for the container: " + key + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
 
-                    msg.unsafeAppend("<tr>");
-                    EmailTables.appendCells(msg,
-                        json.getString("path"),
-                        fr.getString("rootPath"),
-                        fr.optString("rootSize", null),
-                        formattedPreviousSize)
-                        .append(pctChange);
-                    EmailTables.appendCells(msg,
-                        formatNumber(totalFiles),
-                        formattedPreviousCount)
-                        .append(pctChange2)
-                        .unsafeAppend("</tr>");
+                    msg.append(TR(
+                        TD(json.getString("path")),
+                        TD(fr.getString("rootPath")),
+                        TD(fr.optString("rootSize", null)),
+                        TD(formattedPreviousSize),
+                        pctChange,
+                        TD(formatNumber(totalFiles)),
+                        TD(formattedPreviousCount),
+                        pctChange2));
                 }
             }
         }
@@ -496,14 +491,12 @@ public class SiteSummaryNotification implements Notification
                 }
 
                 HtmlString pctChange = getPctChange(previousValue, total, 0.05, "The number of rows in the table " + key + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
-                msg.unsafeAppend("<tr>");
-                EmailTables.appendCells(msg,
-                    schema,
-                    table,
-                    NumberFormat.getInstance().format(total),
-                    formatNumber(previousValue))
-                    .append(pctChange)
-                    .unsafeAppend("</tr>");
+                msg.append(TR(
+                    TD(schema),
+                    TD(table),
+                    TD(NumberFormat.getInstance().format(total)),
+                    TD(formatNumber(previousValue)),
+                    pctChange));
             }
         });
 
@@ -571,14 +564,12 @@ public class SiteSummaryNotification implements Notification
 
             if (ld != null)
             {
-                msg.unsafeAppend("<tr>");
-                EmailTables.appendCells(msg,
-                    ld.getName(),
-                    ld.getContainer().getPath(),
-                    NumberFormat.getInstance().format(entry.getValue()),
-                    formatNumber(previousValue))
-                    .append(pctChange)
-                    .unsafeAppend("</tr>");
+                msg.append(TR(
+                    TD(ld.getName()),
+                    TD(ld.getContainer().getPath()),
+                    TD(NumberFormat.getInstance().format(entry.getValue())),
+                    TD(formatNumber(previousValue)),
+                    pctChange));
             }
 
             if (!newValueMap.isEmpty())
@@ -660,16 +651,14 @@ public class SiteSummaryNotification implements Notification
                 }
 
                 HtmlString pctChange = getPctChange(previousValue, totals[1], 0.05, "The number of assay results for " + p.getName() + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
-                msg.unsafeAppend("<tr>");
-                EmailTables.appendCells(msg,
-                    ap,
-                    p.getName(),
-                    p.getContainer().getPath(),
-                    NumberFormat.getInstance().format(totals[0]),
-                    NumberFormat.getInstance().format(totals[1]),
-                    formatNumber(previousValue))
-                    .append(pctChange)
-                    .unsafeAppend("</tr>");
+                msg.append(TR(
+                    TD(ap),
+                    TD(p.getName()),
+                    TD(p.getContainer().getPath()),
+                    TD(NumberFormat.getInstance().format(totals[0])),
+                    TD(NumberFormat.getInstance().format(totals[1])),
+                    TD(formatNumber(previousValue)),
+                    pctChange));
             }
         }
         msg.unsafeAppend("</table><br>");
