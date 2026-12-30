@@ -138,9 +138,9 @@ public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTes
         assertContains(body,
             "The total number of files under the root for the container: " + encodedPath + " has changed signficiantly since the last run on never<br>",
             "The number of rows in the study  has changed signficiantly since the last run on never<br>",
-            "<tr><td></td><td>" + encodedPath + "</td><td>0</td><td>4</td><td style='background-color:yellow;'>-100%</td></tr>",
+            "<tr><td></td><td>" + encodedPath + "</td><td>0</td><td>4</td><td style=\"background-color: yellow;\">-100%</td></tr>",
             "<tr><td>" + encodedPath + "</td><td>",
-            "<td>0</td><td>4</td><td style='background-color:yellow;'>-100%</td></tr>",
+            "<td>0</td><td>4</td><td style=\"background-color: yellow;\">-100%</td></tr>",
             "<tr><td>" + unreadable.getPath() + "</td><td>" + PageFlowUtil.filter(unreadableRoot.getPath()) + "</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>",
             "<i>Section &lt;1&gt; &amp; more</i>",
             "<u>Legacy &amp; encoded</u>");

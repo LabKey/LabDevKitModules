@@ -48,6 +48,7 @@ import org.labkey.api.exp.list.ListDefinition;
 import org.labkey.api.exp.list.ListService;
 import org.labkey.api.exp.query.ExpRunTable;
 import org.labkey.api.ldk.LDKService;
+import org.labkey.api.ldk.notification.EmailTables;
 import org.labkey.api.ldk.notification.Notification;
 import org.labkey.api.ldk.notification.NotificationSection;
 import org.labkey.api.pipeline.PipelineService;
@@ -58,6 +59,7 @@ import org.labkey.api.security.User;
 import org.labkey.api.settings.LookAndFeelProperties;
 import org.labkey.api.study.Study;
 import org.labkey.api.study.StudyService;
+import org.labkey.api.util.DOM.Renderable;
 import org.labkey.api.util.HtmlString;
 import org.labkey.api.util.HtmlStringBuilder;
 import org.labkey.api.util.JsonUtil;
@@ -78,8 +80,10 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 
+import static org.labkey.api.util.DOM.Attribute.style;
 import static org.labkey.api.util.DOM.TD;
 import static org.labkey.api.util.DOM.TR;
+import static org.labkey.api.util.DOM.at;
 
 public class SiteSummaryNotification implements Notification
 {
@@ -245,7 +249,7 @@ public class SiteSummaryNotification implements Notification
             final SimpleDateFormat dayOfWeek = new SimpleDateFormat("E");
 
             msg.unsafeAppend("<b>Site Logins In The Past 7 Days:</b><br>\n");
-            msg.unsafeAppend("<table border=1 style='border-collapse: collapse;'><tr style='font-weight: bold;'><td>Day of Week</td><td>Date</td><td>Logins</td><td>Distinct Users</td><td>Logins / User</td></tr>");
+            List<Renderable> rows = new ArrayList<>();
             ss.forEach(new Selector.ForEachBlock<>()
             {
                 @Override
@@ -256,7 +260,7 @@ public class SiteSummaryNotification implements Notification
                     double logins = rs.getDouble("Logins");
                     double loginsPerUser = distinct == 0 ? 0 : logins / distinct;
 
-                    msg.append(TR(
+                    rows.add(TR(
                         TD(dayOfWeek.format(date)),
                         TD(dateFormat.format(date)),
                         TD(NumberFormat.getInstance().format(logins)),
@@ -265,7 +269,7 @@ public class SiteSummaryNotification implements Notification
                 }
             });
 
-            msg.unsafeAppend("</table><p>\n");
+            msg.append(EmailTables.bordered(List.of("Day of Week", "Date", "Logins", "Distinct Users", "Logins / User"), rows)).unsafeAppend("<p>\n");
         }
     }
 
@@ -283,7 +287,7 @@ public class SiteSummaryNotification implements Notification
             }
 
             msg.unsafeAppend("<br><b>Study Summary:</b><br><br>");
-            msg.unsafeAppend("<table border=1 style='border-collapse: collapse;'><tr style='font-weight:bold;'><td>Study Name</td><td>Container Path</td><td>Number of records</td><td>Previous Value</td><td>% Change</td></tr>");
+            List<Renderable> rows = new ArrayList<>();
 
             for (Study s : studies)
             {
@@ -298,8 +302,8 @@ public class SiteSummaryNotification implements Notification
                     previousValue = oldValueMap.getLong(s.getEntityId());
                 }
 
-                HtmlString pctChange = getPctChange(previousValue, count, 0.05, "The number of rows in the study " + Objects.toString(s.getLabel(), "") + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
-                msg.append(TR(
+                Renderable pctChange = getPctChange(previousValue, count, 0.05, "The number of rows in the study " + Objects.toString(s.getLabel(), "") + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
+                rows.add(TR(
                     TD(s.getLabel()),
                     TD(s.getContainer().getPath()),
                     TD(NumberFormat.getInstance().format(count)),
@@ -307,7 +311,7 @@ public class SiteSummaryNotification implements Notification
                     pctChange));
             }
 
-            msg.unsafeAppend("</table>");
+            msg.append(EmailTables.bordered(List.of("Study Name", "Container Path", "Number of records", "Previous Value", "% Change"), rows));
 
             if (!newValueMap.isEmpty())
                 toSave.put(studySize, new JSONObject(newValueMap).toString());
@@ -319,25 +323,22 @@ public class SiteSummaryNotification implements Notification
         return number == null ? "" : NumberFormat.getInstance().format(number);
     }
 
-    private HtmlString getPctChange(Long oldVal, Long newVal, double threshold, String message, HtmlStringBuilder alerts)
+    private Renderable getPctChange(Long oldVal, Long newVal, double threshold, String message, HtmlStringBuilder alerts)
     {
         if (oldVal == null || newVal == null || oldVal == 0)
         {
-            return HtmlString.unsafe("<td></td>");
+            return TD();
         }
 
         double pct = (newVal.doubleValue() / oldVal.doubleValue()) - 1.0;
-        HtmlStringBuilder cell = HtmlStringBuilder.unsafe("<td");
-        if (Math.abs(pct) > threshold)
-        {
-            cell.unsafeAppend(" style='background-color:yellow;'");
+        boolean changed = Math.abs(pct) > threshold;
+        if (changed)
             alerts.append(message).unsafeAppend("<br>");
-        }
 
         NumberFormat pctFormat = NumberFormat.getPercentInstance();
         pctFormat.setMaximumFractionDigits(1);
 
-        return cell.unsafeAppend(">").append(pctFormat.format(pct)).unsafeAppend("</td>").getHtmlString();
+        return TD(at(changed, style, "background-color: yellow;"), pctFormat.format(pct));
     }
 
     private void getPipelineJobCount(Container c, User u, final HtmlStringBuilder msg)
@@ -386,8 +387,7 @@ public class SiteSummaryNotification implements Notification
                 ret.put(LDKService.get().getContainerSizeJson(child, u, false, true));
         }
 
-        msg.unsafeAppend("<table border=1 style='border-collapse: collapse;'><tr style='font-weight:bold;'>");
-        msg.unsafeAppend("<td>Folder Path</td><td>File Path</td><td>Size</td><td>Previous Value</td><td>% Change</td><td>Total Files</td><td>Previous Value</td><td>% Change</td></tr>");
+        List<Renderable> rows = new ArrayList<>();
 
         for (JSONObject json : JsonUtil.toJSONObjectList(ret))
         {
@@ -408,7 +408,7 @@ public class SiteSummaryNotification implements Notification
                     }
 
                     String formattedPreviousSize = previousSize == null ? "" : FileUtils.byteCountToDisplaySize(previousSize);
-                    HtmlString pctChange = getPctChange(previousSize, size, 0.05, "The size of files under the root for the container: " + key + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
+                    Renderable pctChange = getPctChange(previousSize, size, 0.05, "The size of files under the root for the container: " + key + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
 
                     //then do the same for file count
                     String fileCountKey = json.getString("path");
@@ -421,9 +421,9 @@ public class SiteSummaryNotification implements Notification
                         previousCount = oldValueMapCounts.get(key) == null || "null".equals(oldValueMapCounts.get(key)) ? null : oldValueMapCounts.getLong(fileCountKey);
                     }
                     String formattedPreviousCount = formatNumber(previousCount);
-                    HtmlString pctChange2 = getPctChange(previousCount, totalFiles, 0.05, "The total number of files under the root for the container: " + key + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
+                    Renderable pctChange2 = getPctChange(previousCount, totalFiles, 0.05, "The total number of files under the root for the container: " + key + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
 
-                    msg.append(TR(
+                    rows.add(TR(
                         TD(json.getString("path")),
                         TD(fr.getString("rootPath")),
                         TD(fr.optString("rootSize", null)),
@@ -436,7 +436,7 @@ public class SiteSummaryNotification implements Notification
             }
         }
 
-        msg.unsafeAppend("</table><br>");
+        msg.append(EmailTables.bordered(List.of("Folder Path", "File Path", "Size", "Previous Value", "% Change", "Total Files", "Previous Value", "% Change"), rows)).unsafeAppend("<br>");
         msg.unsafeAppend("<hr>");
 
         if (!newValueMap.isEmpty())
@@ -466,7 +466,7 @@ public class SiteSummaryNotification implements Notification
         String tableSizes = "tableSizes";
 
         msg.unsafeAppend("<br><b>The top 20 largest tables, by row count:</b><br><br>");
-        msg.unsafeAppend("<table border=1 style='border-collapse: collapse;'><tr style='font-weight:bold;'><td>Schema</td><td>Table</td><td># of Rows</td><td>Previous Value</td><td>% Change</td></tr>");
+        List<Renderable> rows = new ArrayList<>();
 
         SqlSelector ss = new SqlSelector(DbScope.getLabKeyScope(), sql);
 
@@ -490,8 +490,8 @@ public class SiteSummaryNotification implements Notification
                     previousValue = oldValueMap.getLong(key);
                 }
 
-                HtmlString pctChange = getPctChange(previousValue, total, 0.05, "The number of rows in the table " + key + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
-                msg.append(TR(
+                Renderable pctChange = getPctChange(previousValue, total, 0.05, "The number of rows in the table " + key + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
+                rows.add(TR(
                     TD(schema),
                     TD(table),
                     TD(NumberFormat.getInstance().format(total)),
@@ -500,7 +500,7 @@ public class SiteSummaryNotification implements Notification
             }
         });
 
-        msg.unsafeAppend("</table><br>");
+        msg.append(EmailTables.bordered(List.of("Schema", "Table", "# of Rows", "Previous Value", "% Change"), rows)).unsafeAppend("<br>");
 
         if (!newValueMap.isEmpty())
             toSave.put(tableSizes, new JSONObject(newValueMap).toString());
@@ -545,8 +545,7 @@ public class SiteSummaryNotification implements Notification
         List<Map.Entry<ListDefinition, Long>> list = new ArrayList<>(listMap.entrySet());
         list.sort((e1, e2) -> e2.getValue().compareTo(e1.getValue()));
 
-        msg.unsafeAppend("<table border=1 style='border-collapse: collapse;'>");
-        msg.unsafeAppend("<tr style='font-weight:bold;'><td>Table Name</td><td>Container Path</td><td># of Rows</td><td>Previous Value</td><td>% Change</td></tr>");
+        List<Renderable> rows = new ArrayList<>();
 
         for (Map.Entry<ListDefinition, Long> entry : list.subList(0, Math.min(maxLists, list.size())))
         {
@@ -560,11 +559,11 @@ public class SiteSummaryNotification implements Notification
                 previousValue = oldValueMap.getLong(key);
             }
 
-            HtmlString pctChange = getPctChange(previousValue, entry.getValue(), 0.05, "The size of the list " + ld.getName() + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
+            Renderable pctChange = getPctChange(previousValue, entry.getValue(), 0.05, "The size of the list " + ld.getName() + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
 
             if (ld != null)
             {
-                msg.append(TR(
+                rows.add(TR(
                     TD(ld.getName()),
                     TD(ld.getContainer().getPath()),
                     TD(NumberFormat.getInstance().format(entry.getValue())),
@@ -576,7 +575,7 @@ public class SiteSummaryNotification implements Notification
                 toSave.put(listSizes, new JSONObject(newValueMap).toString());
         }
 
-        msg.unsafeAppend("</table><br>");
+        msg.append(EmailTables.bordered(List.of("Table Name", "Container Path", "# of Rows", "Previous Value", "% Change"), rows)).unsafeAppend("<br>");
     }
 
     private void appendListsForContainer(Container c, User u, Map<ListDefinition, Long> listMap)
@@ -630,7 +629,7 @@ public class SiteSummaryNotification implements Notification
         }
 
         msg.unsafeAppend("<br><b>Assay Summary:</b><br><br>");
-        msg.unsafeAppend("<table border=1 style='border-collapse: collapse;'><tr style='font-weight:bold;'><td>Provider</td><td>Protocol</td><td>Container Path</td><td># Runs</td><td># Results</td><td>Previous Value</td><td>% Change</td></tr>");
+        List<Renderable> rows = new ArrayList<>();
 
         Map<String, String> newValueMap = new HashMap<>();
         JSONObject oldValueMap = saved.containsKey(assayResultSize) ? new JSONObject(saved.get(assayResultSize)) : null;
@@ -650,8 +649,8 @@ public class SiteSummaryNotification implements Notification
                     previousValue = oldValueMap.getLong(key);
                 }
 
-                HtmlString pctChange = getPctChange(previousValue, totals[1], 0.05, "The number of assay results for " + p.getName() + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
-                msg.append(TR(
+                Renderable pctChange = getPctChange(previousValue, totals[1], 0.05, "The number of assay results for " + p.getName() + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
+                rows.add(TR(
                     TD(ap),
                     TD(p.getName()),
                     TD(p.getContainer().getPath()),
@@ -661,7 +660,7 @@ public class SiteSummaryNotification implements Notification
                     pctChange));
             }
         }
-        msg.unsafeAppend("</table><br>");
+        msg.append(EmailTables.bordered(List.of("Provider", "Protocol", "Container Path", "# Runs", "# Results", "Previous Value", "% Change"), rows)).unsafeAppend("<br>");
 
         if (!newValueMap.isEmpty())
             toSave.put(assayResultSize, new JSONObject(newValueMap).toString());
