@@ -31,10 +31,12 @@ import org.labkey.api.laboratory.DataProvider;
 import org.labkey.api.laboratory.LaboratoryService;
 import org.labkey.api.laboratory.SummaryNavItem;
 import org.labkey.api.ldk.LDKService;
+import org.labkey.api.ldk.notification.EmailTables;
 import org.labkey.api.ldk.notification.Notification;
 import org.labkey.api.module.Module;
 import org.labkey.api.query.FieldKey;
 import org.labkey.api.security.User;
+import org.labkey.api.util.DOM.Renderable;
 import org.labkey.api.util.HtmlString;
 import org.labkey.api.util.HtmlStringBuilder;
 import org.labkey.api.util.JsonUtil;
@@ -50,8 +52,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
+import static org.labkey.api.util.DOM.Attribute.style;
 import static org.labkey.api.util.DOM.TD;
 import static org.labkey.api.util.DOM.TR;
+import static org.labkey.api.util.DOM.at;
 
 public class LabSummaryNotification implements Notification
 {
@@ -139,24 +143,20 @@ public class LabSummaryNotification implements Notification
         }
     }
 
-    private HtmlString getPctChange(Long oldVal, Long newVal, double threshold)
+    private Renderable getPctChange(Long oldVal, Long newVal, double threshold)
     {
         if (oldVal == null || newVal == null || oldVal == 0)
         {
-            return HtmlString.unsafe("<td></td>");
+            return TD();
         }
 
         double pct = (newVal.doubleValue() / oldVal.doubleValue()) - 1.0;
-        HtmlStringBuilder cell = HtmlStringBuilder.unsafe("<td");
-        if (Math.abs(pct) > threshold)
-        {
-            cell.unsafeAppend(" style='background-color:yellow;'");
-        }
+        boolean changed = Math.abs(pct) > threshold;
 
         NumberFormat pctFormat = NumberFormat.getPercentInstance();
         pctFormat.setMaximumFractionDigits(1);
 
-        return cell.unsafeAppend(">").append(pctFormat.format(pct)).unsafeAppend("</td>").getHtmlString();
+        return TD(at(changed, style, "background-color: yellow;"), pctFormat.format(pct));
     }
 
     @Override
@@ -182,8 +182,7 @@ public class LabSummaryNotification implements Notification
     {
         msg.unsafeAppend("<br><b>Workbook Summary:</b><br>");
 
-        msg.unsafeAppend("<table border=1 style='border-collapse: collapse;'>");
-        msg.unsafeAppend("<tr style='font-weight:bold;'><td>Folder</td><td># of Workbooks</td><td>Previous Value</td><td>% Change</td></tr>");
+        List<Renderable> rows = new ArrayList<>();
 
         String rowCount = "workbookCount";
         Map<String, String> newValueMap = new HashMap<>();
@@ -225,16 +224,16 @@ public class LabSummaryNotification implements Notification
 
             String formattedTotal = NumberFormat.getInstance().format(total);
             String formattedPreviousCount = previousCount == null ? "" : NumberFormat.getInstance().format(previousCount);
-            HtmlString pctChange = getPctChange(previousCount, total, 0.05);
+            Renderable pctChange = getPctChange(previousCount, total, 0.05);
 
-            msg.append(TR(
+            rows.add(TR(
                 TD(folderPath),
                 TD(formattedTotal),
                 TD(formattedPreviousCount),
                 pctChange));
         }
 
-        msg.unsafeAppend("</table><p></p><hr>");
+        msg.append(EmailTables.bordered(List.of("Folder", "# of Workbooks", "Previous Value", "% Change"), rows)).unsafeAppend("<p></p><hr>");
 
         if (!newValueMap.isEmpty())
             toSave.put(rowCount, new JSONObject(newValueMap).toString());
@@ -244,8 +243,7 @@ public class LabSummaryNotification implements Notification
     {
         msg.unsafeAppend("<br><b>Data Summary:</b><br>");
 
-        msg.unsafeAppend("<table border=1 style='border-collapse: collapse;'>");
-        msg.unsafeAppend("<tr style='font-weight:bold;'><td>Name</td><td># of Rows</td><td>Previous Value</td><td>% Change</td></tr>");
+        List<Renderable> rows = new ArrayList<>();
 
         String rowCount = "rowCount";
         Map<String, String> newValueMap = new HashMap<>();
@@ -275,16 +273,16 @@ public class LabSummaryNotification implements Notification
 
             String formattedTotal = NumberFormat.getInstance().format(total);
             String formattedPreviousCount = previousCount == null ? "" : NumberFormat.getInstance().format(previousCount);
-            HtmlString pctChange = getPctChange(previousCount, total, 0.05);
+            Renderable pctChange = getPctChange(previousCount, total, 0.05);
 
-            msg.append(TR(
+            rows.add(TR(
                 TD(item.getLabel()),
                 TD(formattedTotal),
                 TD(formattedPreviousCount),
                 pctChange));
         }
 
-        msg.unsafeAppend("</table><p></p><hr>");
+        msg.append(EmailTables.bordered(List.of("Name", "# of Rows", "Previous Value", "% Change"), rows)).unsafeAppend("<p></p><hr>");
 
         if (!newValueMap.isEmpty())
             toSave.put(rowCount, new JSONObject(newValueMap).toString());
@@ -311,8 +309,7 @@ public class LabSummaryNotification implements Notification
                 ret.put(LDKService.get().getContainerSizeJson(child, u, false, true));
         }
 
-        msg.unsafeAppend("<table border=1 style='border-collapse: collapse;'><tr style='font-weight:bold;'>");
-        msg.unsafeAppend("<td>Folder Path</td><td>File Path</td><td>Size</td><td>Previous Value</td><td>% Change</td><td>Total Files</td><td>Previous Value</td><td>% Change</td></tr>");
+        List<Renderable> rows = new ArrayList<>();
 
         for (JSONObject json : JsonUtil.toJSONObjectList(ret))
         {
@@ -333,7 +330,7 @@ public class LabSummaryNotification implements Notification
                     }
 
                     String formattedPreviousSize = previousSize == null ? "" : FileUtils.byteCountToDisplaySize(previousSize);
-                    HtmlString pctChange = getPctChange(previousSize, size, 0.05);
+                    Renderable pctChange = getPctChange(previousSize, size, 0.05);
 
                     //then do the same for file count
                     String fileCountKey = json.getString("path");
@@ -346,9 +343,9 @@ public class LabSummaryNotification implements Notification
                         previousCount = oldValueMapCounts.getLong(fileCountKey);
                     }
                     String formattedPreviousCount = previousCount == null ? "" : NumberFormat.getInstance().format(previousCount);
-                    HtmlString pctChange2 = getPctChange(previousCount, totalFiles, 0.05);
+                    Renderable pctChange2 = getPctChange(previousCount, totalFiles, 0.05);
 
-                    msg.append(TR(
+                    rows.add(TR(
                         TD(json.getString("path")),
                         TD(fr.getString("rootPath")),
                         TD(fr.optString("rootSize", null)),
@@ -361,7 +358,7 @@ public class LabSummaryNotification implements Notification
             }
         }
 
-        msg.unsafeAppend("</table><br>");
+        msg.append(EmailTables.bordered(List.of("Folder Path", "File Path", "Size", "Previous Value", "% Change", "Total Files", "Previous Value", "% Change"), rows)).unsafeAppend("<br>");
         msg.unsafeAppend("<hr>");
 
         if (!newValueMap.isEmpty())

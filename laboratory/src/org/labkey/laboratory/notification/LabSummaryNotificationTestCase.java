@@ -40,8 +40,8 @@ import static org.labkey.api.ldk.notification.EmailBodyAssert.assertContains;
 
 public class LabSummaryNotificationTestCase extends AbstractContainerScopingTest
 {
-    private static final String TABLE = "<table border=1 style='border-collapse: collapse;'>";
-    private static final String HEADER_ROW = "<tr style='font-weight:bold;'><td>";
+    private static final String TABLE = "<table border=\"1\" style=\"border-collapse: collapse;\">";
+    private static final String HEADER_ROW = "<tr style=\"font-weight: bold;\"><td>";
 
     private String getBody(Notification notification, Container c) throws Exception
     {
@@ -88,7 +88,7 @@ public class LabSummaryNotificationTestCase extends AbstractContainerScopingTest
 
         // The first run saved its counts, so the next one reports a change
         createWorkbook(child);
-        assertContains(getBody(notification, parent), childCell + "<td>2</td><td>1</td><td style='background-color:yellow;'>100%</td></tr>");
+        assertContains(getBody(notification, parent), childCell + "<td>2</td><td>1</td><td style=\"background-color: yellow;\">100%</td></tr>");
     }
 
     @Test
@@ -112,8 +112,8 @@ public class LabSummaryNotificationTestCase extends AbstractContainerScopingTest
 
             Files.writeString(FileUtil.appendName(root, "second.txt").toPath(), "01234");
             assertContains(getBody(notification, c), pathCells +
-                "<td>15 bytes</td><td>10 bytes</td><td style='background-color:yellow;'>50%</td>" +
-                "<td>2</td><td>1</td><td style='background-color:yellow;'>100%</td></tr>");
+                "<td>15 bytes</td><td>10 bytes</td><td style=\"background-color: yellow;\">50%</td>" +
+                "<td>2</td><td>1</td><td style=\"background-color: yellow;\">100%</td></tr>");
 
             // Values are saved at most once a day, so backdate the save to have the next run replace them
             WritablePropertyMap saved = PropertyManager.getWritableProperties(c, LabSummaryNotification.PROP_CATEGORY, false);

@@ -46,7 +46,7 @@ public class NotificationPreviewTestCase extends AbstractContainerScopingTest
 
         String html = response.getContentAsString();
         assertContains(html,
-            "<br><b>Workbook Summary:</b><br><table border=1 style='border-collapse: collapse;'>",
+            "<br><b>Workbook Summary:</b><br><table border=\"1\" style=\"border-collapse: collapse;\">",
             "<tr><td>" + parent.getPath() + "/Cats &amp; Dogs</td><td>0</td>");
     }
 }
