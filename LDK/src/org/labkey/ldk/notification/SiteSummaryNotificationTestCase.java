@@ -134,8 +134,8 @@ public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTes
         }
 
         assertContains(body,
-            "The total number of files under the root for the container: " + encodedPath + " has changed signficiantly since the last run on never<br>",
-            "The number of rows in the study  has changed signficiantly since the last run on never<br>",
+            "The total number of files under the root for the container: " + encodedPath + " has changed significantly since the last run on never<br>",
+            "The number of rows in the study  has changed significantly since the last run on never<br>",
             "<tr><td></td><td>" + encodedPath + "</td><td>0</td><td>4</td><td style=\"background-color: yellow;\">-100%</td></tr>",
             "<tr><td>" + encodedPath + "</td><td>",
             "<td>0</td><td>4</td><td style=\"background-color: yellow;\">-100%</td></tr>",

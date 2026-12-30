@@ -302,7 +302,7 @@ public class SiteSummaryNotification implements Notification
                     previousValue = oldValueMap.getLong(s.getEntityId());
                 }
 
-                Renderable pctChange = getPctChange(previousValue, count, 0.05, "The number of rows in the study " + Objects.toString(s.getLabel(), "") + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
+                Renderable pctChange = getPctChange(previousValue, count, 0.05, "The number of rows in the study " + Objects.toString(s.getLabel(), "") + " has changed significantly since the last run on " + getLastSaveString(c, saved), alerts);
                 rows.add(TR(
                     TD(s.getLabel()),
                     TD(s.getContainer().getPath()),
@@ -408,7 +408,7 @@ public class SiteSummaryNotification implements Notification
                     }
 
                     String formattedPreviousSize = previousSize == null ? "" : FileUtils.byteCountToDisplaySize(previousSize);
-                    Renderable pctChange = getPctChange(previousSize, size, 0.05, "The size of files under the root for the container: " + key + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
+                    Renderable pctChange = getPctChange(previousSize, size, 0.05, "The size of files under the root for the container: " + key + " has changed significantly since the last run on " + getLastSaveString(c, saved), alerts);
 
                     //then do the same for file count
                     String fileCountKey = json.getString("path");
@@ -421,7 +421,7 @@ public class SiteSummaryNotification implements Notification
                         previousCount = oldValueMapCounts.get(key) == null || "null".equals(oldValueMapCounts.get(key)) ? null : oldValueMapCounts.getLong(fileCountKey);
                     }
                     String formattedPreviousCount = formatNumber(previousCount);
-                    Renderable pctChange2 = getPctChange(previousCount, totalFiles, 0.05, "The total number of files under the root for the container: " + key + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
+                    Renderable pctChange2 = getPctChange(previousCount, totalFiles, 0.05, "The total number of files under the root for the container: " + key + " has changed significantly since the last run on " + getLastSaveString(c, saved), alerts);
 
                     rows.add(TR(
                         TD(json.getString("path")),
@@ -490,7 +490,7 @@ public class SiteSummaryNotification implements Notification
                     previousValue = oldValueMap.getLong(key);
                 }
 
-                Renderable pctChange = getPctChange(previousValue, total, 0.05, "The number of rows in the table " + key + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
+                Renderable pctChange = getPctChange(previousValue, total, 0.05, "The number of rows in the table " + key + " has changed significantly since the last run on " + getLastSaveString(c, saved), alerts);
                 rows.add(TR(
                     TD(schema),
                     TD(table),
@@ -559,7 +559,7 @@ public class SiteSummaryNotification implements Notification
                 previousValue = oldValueMap.getLong(key);
             }
 
-            Renderable pctChange = getPctChange(previousValue, entry.getValue(), 0.05, "The size of the list " + ld.getName() + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
+            Renderable pctChange = getPctChange(previousValue, entry.getValue(), 0.05, "The size of the list " + ld.getName() + " has changed significantly since the last run on " + getLastSaveString(c, saved), alerts);
 
             if (ld != null)
             {
@@ -649,7 +649,7 @@ public class SiteSummaryNotification implements Notification
                     previousValue = oldValueMap.getLong(key);
                 }
 
-                Renderable pctChange = getPctChange(previousValue, totals[1], 0.05, "The number of assay results for " + p.getName() + " has changed signficiantly since the last run on " + getLastSaveString(c, saved), alerts);
+                Renderable pctChange = getPctChange(previousValue, totals[1], 0.05, "The number of assay results for " + p.getName() + " has changed significantly since the last run on " + getLastSaveString(c, saved), alerts);
                 rows.add(TR(
                     TD(ap),
                     TD(p.getName()),
