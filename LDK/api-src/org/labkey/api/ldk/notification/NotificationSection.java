@@ -15,7 +15,6 @@
  */
 package org.labkey.api.ldk.notification;
 
-import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.Nullable;
 import org.labkey.api.data.Container;
 import org.labkey.api.security.User;
@@ -24,25 +23,10 @@ import org.labkey.api.util.HtmlString;
 public interface NotificationSection
 {
     /**
-     * @return The content as HTML that the implementer has already encoded, or null if this section implements {@link #getHtmlBody} instead
-     * @deprecated Implement {@link #getHtmlBody}, building it with HtmlStringBuilder or DOM so that data values are encoded
-     */
-    @Deprecated
-    @Nullable
-    default String getMessage(Container c, User u)
-    {
-        return null;
-    }
-
-    /**
      * @return The HTML to add to the notification, or null if there is none
      */
     @Nullable
-    default HtmlString getHtmlBody(Container c, User u)
-    {
-        String html = getMessage(c, u);
-        return StringUtils.isEmpty(html) ? null : HtmlString.unsafe(html);
-    }
+    HtmlString getHtmlBody(Container c, User u);
 
     boolean isAvailable(Container c, User u);
 }

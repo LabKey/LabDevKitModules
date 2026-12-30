@@ -59,14 +59,6 @@ public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTes
             return HtmlStringBuilder.unsafe("<i>").append("Section <1> & more").unsafeAppend("</i>").getHtmlString();
         }
     };
-    private static final TestSection LEGACY_SECTION = new TestSection()
-    {
-        @Override
-        public String getMessage(Container c, User u)
-        {
-            return "<u>Legacy &amp; encoded</u>";
-        }
-    };
     private static final TestSection EMPTY_SECTION = new TestSection();
 
     private static class TestSection implements NotificationSection
@@ -77,6 +69,12 @@ public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTes
         public boolean isAvailable(Container c, User u)
         {
             return c.equals(_container);
+        }
+
+        @Override
+        public HtmlString getHtmlBody(Container c, User u)
+        {
+            return null;
         }
     }
 
@@ -120,7 +118,7 @@ public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTes
         FileUtil.createDirectories(unreadableRoot.getParentFile().toPath());
         Files.writeString(unreadableRoot.toPath(), "not a directory");
 
-        for (NotificationSection section : List.of(HTML_SECTION, LEGACY_SECTION, EMPTY_SECTION))
+        for (NotificationSection section : List.of(HTML_SECTION, EMPTY_SECTION))
             LDKService.get().registerSiteSummaryNotification(section);
         TestSection._container = parent;
         String body;
@@ -142,8 +140,7 @@ public class SiteSummaryNotificationTestCase extends AbstractContainerScopingTes
             "<tr><td>" + encodedPath + "</td><td>",
             "<td>0</td><td>4</td><td style=\"background-color: yellow;\">-100%</td></tr>",
             "<tr><td>" + unreadable.getPath() + "</td><td>" + PageFlowUtil.filter(unreadableRoot.getPath()) + "</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>",
-            "<i>Section &lt;1&gt; &amp; more</i>",
-            "<u>Legacy &amp; encoded</u>");
+            "<i>Section &lt;1&gt; &amp; more</i>");
 
         assertFalse(body, body.contains("Cats & Dogs"));
         // Names elsewhere on the server can legitimately contain "&amp;" or "<b>", so drop their rows and everything after the file roots
