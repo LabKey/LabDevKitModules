@@ -47,6 +47,8 @@ import org.labkey.api.view.WebPartView;
 import org.labkey.api.view.template.ClientDependency;
 import org.labkey.api.writer.ContainerUser;
 import org.labkey.laboratory.notification.LabSummaryNotification;
+import org.labkey.laboratory.notification.LabSummaryNotificationTestCase;
+import org.labkey.laboratory.notification.NotificationPreviewTestCase;
 import org.labkey.laboratory.query.LaboratoryDemographicsProvider;
 import org.labkey.laboratory.query.ProjectGroupFilterProvider;
 import org.labkey.laboratory.query.WorkbookModel;
@@ -235,6 +237,6 @@ public class LaboratoryModule extends ExtendedSimpleModule
     @Override
     public @NotNull Set<Class<?>> getIntegrationTests()
     {
-        return PageFlowUtil.set(WorkbookTestCase.class);
+        return PageFlowUtil.set(LabSummaryNotificationTestCase.class, NotificationPreviewTestCase.class, WorkbookTestCase.class);
     }
 }

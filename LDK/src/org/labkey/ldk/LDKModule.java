@@ -34,8 +34,10 @@ import org.labkey.api.view.DeveloperMenu;
 import org.labkey.api.view.DeveloperMenuNavTrees;
 import org.labkey.api.view.NavTree;
 import org.labkey.api.view.WebPartFactory;
+import org.labkey.ldk.notification.NotificationBodyTestCase;
 import org.labkey.ldk.notification.NotificationServiceImpl;
 import org.labkey.ldk.notification.SiteSummaryNotification;
+import org.labkey.ldk.notification.SiteSummaryNotificationTestCase;
 import org.labkey.ldk.query.LookupSetTable;
 import org.labkey.ldk.query.LookupsUserSchema;
 
@@ -125,6 +127,6 @@ public class LDKModule extends ExtendedSimpleModule
     @Override
     public @NotNull Set<Class<?>> getIntegrationTests()
     {
-        return PageFlowUtil.set(EmailLinks.TestCase.class, LookupSetTable.TestCase.class);
+        return PageFlowUtil.set(EmailLinks.TestCase.class, LookupSetTable.TestCase.class, NotificationBodyTestCase.class, SiteSummaryNotificationTestCase.class);
     }
 }

@@ -15,12 +15,18 @@
  */
 package org.labkey.api.ldk.notification;
 
+import org.jetbrains.annotations.Nullable;
 import org.labkey.api.data.Container;
 import org.labkey.api.security.User;
+import org.labkey.api.util.HtmlString;
 
 public interface NotificationSection
 {
-    String getMessage(Container c, User u);
+    /**
+     * @return The HTML to add to the notification, or null if there is none
+     */
+    @Nullable
+    HtmlString getHtmlBody(Container c, User u);
 
     boolean isAvailable(Container c, User u);
 }

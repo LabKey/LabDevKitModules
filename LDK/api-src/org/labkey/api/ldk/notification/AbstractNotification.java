@@ -27,6 +27,8 @@ import org.labkey.api.query.QueryUrls;
 import org.labkey.api.query.UserSchema;
 import org.labkey.api.security.User;
 import org.labkey.api.settings.LookAndFeelProperties;
+import org.labkey.api.util.HtmlString;
+import org.labkey.api.util.HtmlStringBuilder;
 import org.labkey.api.util.PageFlowUtil;
 import org.labkey.api.util.logging.LogHelper;
 import org.labkey.api.view.ActionURL;
@@ -87,12 +89,33 @@ abstract public class AbstractNotification implements Notification
         return _owner;
     }
 
+    /** @deprecated Pass an HtmlStringBuilder, which encodes the message */
+    @Deprecated
     protected void genericQueryCheck(Container c, User u, StringBuilder msg, String schemaName, String queryName, String message)
     {
         genericQueryCheck(c, u, msg, schemaName, queryName, message, null);
     }
 
+    /** @deprecated Pass an HtmlStringBuilder, which encodes the message */
+    @Deprecated
     protected void genericQueryCheck(Container c, User u, StringBuilder msg, String schemaName, String queryName, String message, @Nullable SimpleFilter filter)
+    {
+        HtmlStringBuilder html = HtmlStringBuilder.of();
+        appendQueryCheck(c, u, html, schemaName, queryName, HtmlString.unsafe(message), filter);
+        msg.append(html);
+    }
+
+    protected void genericQueryCheck(Container c, User u, HtmlStringBuilder msg, String schemaName, String queryName, String message)
+    {
+        genericQueryCheck(c, u, msg, schemaName, queryName, message, null);
+    }
+
+    protected void genericQueryCheck(Container c, User u, HtmlStringBuilder msg, String schemaName, String queryName, String message, @Nullable SimpleFilter filter)
+    {
+        appendQueryCheck(c, u, msg, schemaName, queryName, HtmlString.of(message), filter);
+    }
+
+    private void appendQueryCheck(Container c, User u, HtmlStringBuilder msg, String schemaName, String queryName, HtmlString message, @Nullable SimpleFilter filter)
     {
         TableInfo ti = getTableInfo(u, c, schemaName, queryName);
 
@@ -100,9 +123,9 @@ abstract public class AbstractNotification implements Notification
         long count = ts.getRowCount();
         if (count > 0)
         {
-            msg.append("<b>WARNING: There are ").append(count).append(" ").append(message).append("</b><br>\n");
-            msg.append("<p>").append(EmailLinks.link("Click here to view them", getExecuteQueryUrl(c, schemaName, queryName, null, filter))).append("<br>\n\n");
-            msg.append("<hr>\n\n");
+            msg.unsafeAppend("<b>WARNING: There are ").append(count).append(" ").append(message).unsafeAppend("</b><br>\n");
+            msg.unsafeAppend("<p>").append(EmailLinks.link("Click here to view them", getExecuteQueryUrl(c, schemaName, queryName, null, filter))).unsafeAppend("<br>\n\n");
+            msg.unsafeAppend("<hr>\n\n");
         }
     }
 

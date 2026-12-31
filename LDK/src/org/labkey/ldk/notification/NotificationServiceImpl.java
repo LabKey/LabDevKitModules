@@ -50,6 +50,8 @@ import org.labkey.api.security.ValidEmail;
 import org.labkey.api.security.permissions.AdminPermission;
 import org.labkey.api.util.ConfigurationException;
 import org.labkey.api.util.ExceptionUtil;
+import org.labkey.api.util.HtmlString;
+import org.labkey.api.util.HtmlStringBuilder;
 import org.labkey.api.util.MailHelper;
 import org.labkey.api.util.PageFlowUtil;
 import org.labkey.ldk.LDKSchema;
@@ -451,7 +453,7 @@ public class NotificationServiceImpl extends NotificationService
         }
     }
 
-    public String getMessage(Notification n, Container c) throws IOException, MessagingException
+    public @Nullable HtmlString getMessage(Notification n, Container c) throws IOException, MessagingException
     {
         if (!n.isAvailable(c))
             return null;
@@ -464,24 +466,25 @@ public class NotificationServiceImpl extends NotificationService
         if (message != null)
         {
             Map<String, String> map = MailHelper.getBodyParts(message);
-            StringBuilder sb = new StringBuilder();
+            HtmlStringBuilder html = HtmlStringBuilder.of();
             for (Map.Entry<String, String> entry : map.entrySet())
             {
                 if ("text/html".equals(entry.getKey()))
                 {
-                    sb.append(entry.getValue());
+                    // The notification already encoded its HTML, but MIME content is always a String
+                    html.append(HtmlString.unsafe(entry.getValue()));
                 }
                 else if (entry.getKey().startsWith("text/"))
                 {
-                    sb.append(PageFlowUtil.filter(entry.getValue(), true));
+                    html.append(HtmlString.of(entry.getValue(), true));
                 }
                 else
                 {
-                    sb.append(PageFlowUtil.filter("Attached file. MIME ContentType: " + entry.getKey() + " (not rendered here)"));
+                    html.append("Attached file. MIME ContentType: " + entry.getKey() + " (not rendered here)");
                 }
-                sb.append("<br/><br/><br/>");
+                html.unsafeAppend("<br/><br/><br/>");
             }
-            return sb.toString();
+            return html.getHtmlString();
         }
 
         return null;
